@@ -1,0 +1,15 @@
+CC := "clang"
+CFLAGS := "-Wall -Wextra -O2 -Wpedantic -Wshadow -Wconversion -Wformat=2 -Wvla -std=c11 -Werror"
+SRC := "src/farpipe.h"
+FPT := env_var("HOME") / "farpipe-testsuite/fpt"
+PROGRAMS := "tcp_echo udp_echo"
+
+build:
+    mkdir -p build
+    for program in {{PROGRAMS}}; do {{CC}} {{CFLAGS}} src/$program.c -o build/$program || exit 1; done
+
+test *cases: build
+    {{FPT}} run {{cases}}
+
+clean:
+    rm -rf build reports

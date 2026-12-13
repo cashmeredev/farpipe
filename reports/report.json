@@ -1,0 +1,161 @@
+{
+ "generated": "2026-12-13 11:08:38",
+ "cases": [
+  {
+   "id": "0.1.1",
+   "title": "a short message is echoed back",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 35737): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 35737"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.2",
+   "title": "TCP is a byte stream: three writes, one echo",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 51605): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 51605"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.3",
+   "title": "8 MiB comes back intact",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 50781): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 50781"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.4",
+   "title": "end of stream: the server flushes the rest, then closes",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 41753): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 41753"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.5",
+   "title": "a second client is served after the first one leaves",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 46407): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 46407"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.6",
+   "title": "two clients at once",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 44915): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 44915"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.7",
+   "title": "a client resetting its connection doesn't take the server down",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 57843): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 57843"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.1.8",
+   "title": "400 clients in a row: sockets get closed",
+   "role": "tcp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 55149): [Errno 2] No such file or directory: './build/tcp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/tcp_echo 55149"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.2.1",
+   "title": "a datagram is echoed back to its sender",
+   "role": "udp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 41679): [Errno 2] No such file or directory: './build/udp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/udp_echo 41679"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.2.2",
+   "title": "UDP preserves message boundaries: four datagrams, four echoes",
+   "role": "udp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 46239): [Errno 2] No such file or directory: './build/udp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/udp_echo 46239"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.2.3",
+   "title": "an empty datagram is still a datagram",
+   "role": "udp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 43577): [Errno 2] No such file or directory: './build/udp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/udp_echo 43577"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.2.4",
+   "title": "1472 bytes come back in full",
+   "role": "udp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 38426): [Errno 2] No such file or directory: './build/udp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/udp_echo 38426"
+   ],
+   "stderr": ""
+  },
+  {
+   "id": "0.2.5",
+   "title": "two clients, each gets its own echo",
+   "role": "udp_echo",
+   "status": "FAIL",
+   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 60478): [Errno 2] No such file or directory: './build/udp_echo'",
+   "milliseconds": 1,
+   "log": [
+    "     0.0 ms  ..  starting testee: ./build/udp_echo 60478"
+   ],
+   "stderr": ""
+  }
+ ]
+}
