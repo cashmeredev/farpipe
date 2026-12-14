@@ -25,6 +25,12 @@ void handle_tcp_connection(int sock)
       close(sock);
       return;
     }
+    bytes_received = recv(sock, buffer, BUFSIZ, 0);
+    if (bytes_received < 0) {
+      fprintf(stderr, "could not receive the message\n");
+      close(sock);
+      return;
+    }
   }
   close(sock);
 }
