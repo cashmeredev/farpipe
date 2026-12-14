@@ -1,10 +1,10 @@
-#include<stdio.h>
-#include<stdlib.h>
-#include<sys/types.h>
-#include<sys/socket.h>
-#include<netinet/in.h>
-#include<unistd.h>
-// time
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <string.h>
 
 #define MAXLINE 65507
 
@@ -61,6 +61,22 @@ int main(int argc, char **argv){
       continue;
     }
 
+    struct Packet syn;
+    memcpy(&syn, message, sizeof(syn));
+
+    if (syn.version != 1 && syn.type != 1) {
+      continue;
+    }
+
+    struct Packet synack = {
+      .version  = 1,
+      .type     = 2,
+      .flags    = syn.flags,
+      .reserved = 0,
+      .conn_id  = syn.conn_id,
+      .sqn      = syn.sqn,
+      .txn      = syn.txn,
+    };
 
 
     printf("\n Client's Message: %s ",message);
@@ -68,7 +84,7 @@ int main(int argc, char **argv){
     if(number<6)
       perror("send error");
 
-    sendto(socketDescriptor, &pkt, sizeof(pkt), 0,
+    sendto(socketDescriptor, &synack, sizeof(synack), 0,
            (struct sockaddr*)&clientAddress, addressLength);
   }
   return 0;
