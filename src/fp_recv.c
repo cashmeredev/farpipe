@@ -1,9 +1,3 @@
-/**
- * Title : echo server
- * Name : Aditya Pratap Singh Rajput
- * Subject : Network Protocols And Programming using C
- *
- * */
 #include<stdio.h>
 #include<stdlib.h>
 #include<sys/types.h>
@@ -14,7 +8,7 @@
 
 #define MAXLINE 65507
 
-struct packet
+struct Packet
 {
   uint8_t version;
   uint8_t type;
@@ -35,11 +29,10 @@ int main(int argc, char **argv){
 
   in_port_t port = (in_port_t)atoi(argv[1]);
   int socketDescriptor = socket(AF_INET, SOCK_DGRAM, 0);
-  int number;
   socklen_t addressLength;
   char message[MAXLINE];
 
-  struct packet pkt = {0};
+  struct Packet pkt = {0};
   pkt.version = 1;
   pkt.type = 2;
 
@@ -56,8 +49,19 @@ int main(int argc, char **argv){
     printf("\n");
     addressLength = sizeof(clientAddress);
 
-    number = (int)recvfrom(socketDescriptor, message, MAXLINE, 0,
+    ssize_t number = recvfrom(socketDescriptor, message, MAXLINE, 0,
                            (struct sockaddr*)&clientAddress, &addressLength);
+    if (number < 0) {
+      perror("recvfrom");
+      continue;
+    }
+
+    if ((size_t)number < sizeof(struct Packet)) {
+      fprintf(stderr, "short datagram: (%zd bytes) ignored\n", number);
+      continue;
+    }
+
+
 
     printf("\n Client's Message: %s ",message);
 
