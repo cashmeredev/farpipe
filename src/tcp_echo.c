@@ -5,8 +5,10 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <poll.h>
 
 static const int MAX_PENDING = 5;
+#define MAX_CONNS 256
 
 void handle_tcp_connection(int sock)
 {
@@ -68,30 +70,41 @@ int main(int argc, char *argv[])
   }
 
   // run forever
-
+  struct pollfd fds[MAX_CONNS];
+  fds[0].fd = sock;
+  fds[0].events = POLLIN;
+  nfds_t v = 1;
   for (;;) {
-    struct sockaddr_in client_addr;
-
-    // set length of client socket address
-    socklen_t client_addr_len = sizeof(client_addr);
-
-    int client_sock = accept(sock, (struct sockaddr*) &client_addr, &client_addr_len);
-
-    if (client_sock < 0) {
-      fprintf(stderr, "could not accept incoming client client connection\n");
+    int ret = poll(fds, v, -1);
+    if (ret < 0) {
       return 1;
     }
+    if (fds[0].revents & POLLIN) {
 
-    // client_sock is connected to a client!
+      struct sockaddr_in client_addr;
 
-    char client_name[INET_ADDRSTRLEN];
-    if (inet_ntop(AF_INET, &client_addr.sin_addr.s_addr,
-                  client_name, sizeof(client_name)) != NULL) {
-      printf("Handling client %s/%d\n", client_name, ntohs(client_addr.sin_port));
-    } else {
-      puts("Unable to get client address");
+      // set length of client socket address
+      socklen_t client_addr_len = sizeof(client_addr);
+
+      int client_sock = accept(sock, (struct sockaddr*) &client_addr, &client_addr_len);
+
+      if (client_sock < 0) {
+        fprintf(stderr, "could not accept incoming client client connection\n");
+        return 1;
+      }
+
+      // client_sock is connected to a client!
+
+      char client_name[INET_ADDRSTRLEN];
+      if (inet_ntop(AF_INET, &client_addr.sin_addr.s_addr,
+                    client_name, sizeof(client_name)) != NULL) {
+        printf("Handling client %s/%d\n", client_name, ntohs(client_addr.sin_port));
+      }
+      else {
+        puts("Unable to get client address");
+      }
+      handle_tcp_connection(client_sock);
     }
-    handle_tcp_connection(client_sock);
   }
 
   return 0;
