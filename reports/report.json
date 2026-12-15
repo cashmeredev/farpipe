@@ -1,160 +1,266 @@
 {
- "generated": "2026-12-13 11:08:38",
+ "generated": "2026-12-15 20:45:56",
  "cases": [
   {
-   "id": "0.1.1",
-   "title": "a short message is echoed back",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 35737): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.1",
+   "title": "a SYN gets a SYNACK",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 2,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 35737"
+    "     0.0 ms  ..  starting testee: ./build/fp_recv 38452",
+    "     1.8 ms  TX  SYN       conn_id=5eed1234",
+    "     1.8 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.2",
-   "title": "TCP is a byte stream: three writes, one echo",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 51605): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.2",
+   "title": "the SYNACK is a clean 16-byte header",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 6,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 51605"
+    "     0.0 ms  ..  starting testee: ./build/fp_recv 44596",
+    "     6.2 ms  TX  SYN       conn_id=5eed1234",
+    "     6.2 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.3",
-   "title": "8 MiB comes back intact",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 50781): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.3",
+   "title": "the SYNACK echoes the SYN's conn_id",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 33,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 50781"
+    "     0.0 ms  ..  starting testee: ./build/fp_recv 57199",
+    "     6.4 ms  TX  SYN       conn_id=00000000",
+    "     6.4 ms  RX  SYNACK    conn_id=00000000",
+    "     7.6 ms  ..  starting testee: ./build/fp_recv 36623",
+    "    14.0 ms  TX  SYN       conn_id=ffffffff",
+    "    14.1 ms  RX  SYNACK    conn_id=ffffffff",
+    "    15.3 ms  ..  starting testee: ./build/fp_recv 42310",
+    "    22.6 ms  TX  SYN       conn_id=12345678",
+    "    22.7 ms  RX  SYNACK    conn_id=12345678",
+    "    23.9 ms  ..  starting testee: ./build/fp_recv 37772",
+    "    31.8 ms  TX  SYN       conn_id=80000001",
+    "    31.9 ms  RX  SYNACK    conn_id=80000001"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.4",
-   "title": "end of stream: the server flushes the rest, then closes",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 41753): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.4",
+   "title": "a repeated SYN gets another SYNACK",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 611,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 41753"
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 34697",
+    "     9.2 ms  TX  SYN       conn_id=5eed1234",
+    "     9.4 ms  RX  SYNACK    conn_id=5eed1234",
+    "   209.7 ms  TX  SYN       conn_id=5eed1234",
+    "   210.0 ms  RX  SYNACK    conn_id=5eed1234",
+    "   410.4 ms  TX  SYN       conn_id=5eed1234",
+    "   410.7 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.5",
-   "title": "a second client is served after the first one leaves",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 46407): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.5",
+   "title": "datagrams shorter than a header are ignored",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 913,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 46407"
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 54182",
+    "    10.9 ms  TX  0 bytes, too short for a header: ",
+    "   311.4 ms  TX  1 bytes, too short for a header: 01",
+    "   612.0 ms  TX  15 bytes, too short for a header: 010100005eed123400000000000000",
+    "   912.6 ms  TX  SYN       conn_id=5eed1234",
+    "   913.0 ms  RX  SYNACK    conn_id=5eed1234"
+   ],
+   "stderr": "short datagram: (0 bytes) ignored\nshort datagram: (1 bytes) ignored\nshort datagram: (15 bytes) ignored"
+  },
+  {
+   "id": "1.1.6",
+   "title": "a SYN with a different version is ignored",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 612,
+   "log": [
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 45729",
+    "    10.4 ms  TX  SYN       conn_id=5eed1234 version=0",
+    "   311.2 ms  TX  SYN       conn_id=5eed1234 version=2",
+    "   611.8 ms  TX  SYN       conn_id=5eed1234",
+    "   612.3 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.6",
-   "title": "two clients at once",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 44915): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.7",
+   "title": "only a SYN opens a connection",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 1214,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 44915"
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 54468",
+    "    11.0 ms  TX  SYNACK    conn_id=5eed1234",
+    "   311.5 ms  TX  DATA      conn_id=5eed1234 seq=0 txn=0 +9 bytes",
+    "   612.1 ms  TX  ACK       conn_id=5eed1234 cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0",
+    "   912.8 ms  TX  type 99   conn_id=5eed1234",
+    "  1213.4 ms  TX  SYN       conn_id=5eed1234",
+    "  1213.9 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.7",
-   "title": "a client resetting its connection doesn't take the server down",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 57843): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.8",
+   "title": "after the handshake, a second address is ignored",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 512,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 57843"
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 33436",
+    "    10.6 ms  TX  SYN       conn_id=5eed1234",
+    "    10.9 ms  RX  SYNACK    conn_id=5eed1234",
+    "    10.9 ms  TX  SYN       conn_id=5eed1234",
+    "   511.6 ms  TX  SYN       conn_id=5eed1234",
+    "   512.1 ms  RX  SYNACK    conn_id=5eed1234"
    ],
    "stderr": ""
   },
   {
-   "id": "0.1.8",
-   "title": "400 clients in a row: sockets get closed",
-   "role": "tcp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'tcp_echo' (./build/tcp_echo 55149): [Errno 2] No such file or directory: './build/tcp_echo'",
-   "milliseconds": 1,
+   "id": "1.1.9",
+   "title": "after the handshake, a different conn_id is ignored",
+   "role": "recv",
+   "status": "PASS",
+   "message": "",
+   "milliseconds": 513,
    "log": [
-    "     0.0 ms  ..  starting testee: ./build/tcp_echo 55149"
+    "     0.1 ms  ..  starting testee: ./build/fp_recv 56881",
+    "    11.6 ms  TX  SYN       conn_id=5eed1234",
+    "    11.9 ms  RX  SYNACK    conn_id=5eed1234",
+    "    12.0 ms  TX  SYN       conn_id=0badf00d"
    ],
    "stderr": ""
   },
   {
-   "id": "0.2.1",
-   "title": "a datagram is echoed back to its sender",
-   "role": "udp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 41679): [Errno 2] No such file or directory: './build/udp_echo'",
-   "milliseconds": 1,
-   "log": [
-    "     0.0 ms  ..  starting testee: ./build/udp_echo 41679"
-   ],
+   "id": "1.2.1",
+   "title": "the first packet is a clean SYN",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
    "stderr": ""
   },
   {
-   "id": "0.2.2",
-   "title": "UDP preserves message boundaries: four datagrams, four echoes",
-   "role": "udp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 46239): [Errno 2] No such file or directory: './build/udp_echo'",
-   "milliseconds": 1,
-   "log": [
-    "     0.0 ms  ..  starting testee: ./build/udp_echo 46239"
-   ],
+   "id": "1.2.2",
+   "title": "an unanswered SYN is resent unchanged",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
    "stderr": ""
   },
   {
-   "id": "0.2.3",
-   "title": "an empty datagram is still a datagram",
-   "role": "udp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 43577): [Errno 2] No such file or directory: './build/udp_echo'",
-   "milliseconds": 1,
-   "log": [
-    "     0.0 ms  ..  starting testee: ./build/udp_echo 43577"
-   ],
+   "id": "1.2.3",
+   "title": "the SYN retry interval doubles: 250, 500, 1000 ms",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
    "stderr": ""
   },
   {
-   "id": "0.2.4",
-   "title": "1472 bytes come back in full",
-   "role": "udp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 38426): [Errno 2] No such file or directory: './build/udp_echo'",
-   "milliseconds": 1,
-   "log": [
-    "     0.0 ms  ..  starting testee: ./build/udp_echo 38426"
-   ],
+   "id": "1.2.4",
+   "title": "every connection gets a fresh random conn_id",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
    "stderr": ""
   },
   {
-   "id": "0.2.5",
-   "title": "two clients, each gets its own echo",
-   "role": "udp_echo",
-   "status": "FAIL",
-   "message": "couldn't start testee 'udp_echo' (./build/udp_echo 60478): [Errno 2] No such file or directory: './build/udp_echo'",
-   "milliseconds": 1,
-   "log": [
-    "     0.0 ms  ..  starting testee: ./build/udp_echo 60478"
-   ],
+   "id": "1.2.5",
+   "title": "no more SYNs after the SYNACK",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.6",
+   "title": "a late SYNACK still completes the handshake",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.7",
+   "title": "a SYNACK with the wrong conn_id is ignored",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.8",
+   "title": "a malformed SYNACK is ignored",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.9",
+   "title": "an ACK with the right conn_id also completes the handshake",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.10",
+   "title": "a closed port isn't fatal: the SYN is resent",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
+   "stderr": ""
+  },
+  {
+   "id": "1.2.11",
+   "title": "with no answer, the testee gives up after 10 s",
+   "role": "send",
+   "status": "SKIP",
+   "message": "testee role 'send' isn't configured",
+   "milliseconds": 0,
+   "log": [],
    "stderr": ""
   }
  ]
