@@ -12,7 +12,14 @@ struct Packet
   uint32_t txn;
 };
 
-static inline bool fp_compare_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b) {
+struct Connection
+{
+  bool connected;
+  struct sockaddr_in peer;
+  struct Packet packet;
+};
+
+static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b) {
     if (a->sin_family != b->sin_family) return false;
     if (a->sin_port != b->sin_port) return false;
     if (a->sin_addr.s_addr != b->sin_addr.s_addr) return false;

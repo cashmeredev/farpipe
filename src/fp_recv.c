@@ -19,32 +19,27 @@ int main(int argc, char **argv){
   }
 
   in_port_t port = (in_port_t)atoi(argv[1]);
-  int socketDescriptor = socket(AF_INET, SOCK_DGRAM, 0);
+  int sock = socket(AF_INET, SOCK_DGRAM, 0);
   socklen_t addressLength;
   char message[MAXLINE];
-
-  struct Packet pkt = {0};
-  pkt.version = 1;
-  pkt.type = 2;
 
   struct sockaddr_in  serverAddress, clientAddress;
   serverAddress.sin_family = AF_INET;
   serverAddress.sin_addr.s_addr = INADDR_ANY;
   serverAddress.sin_port = htons(port);
 
-  struct sockaddr_in peer = {0};
-  struct Packet peer_pkt = {0};
+  struct Connection conn = {0};
   bool connected = false;
 
-  bind(socketDescriptor, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
+  bind(sock, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
 
   printf("\nServer Started ...\n");
 
-  while(1){
+  while(1) {
     printf("\n");
     addressLength = sizeof(clientAddress);
 
-    ssize_t number = recvfrom(socketDescriptor, message, MAXLINE, 0,
+    ssize_t number = recvfrom(sock, message, MAXLINE, 0,
                            (struct sockaddr*)&clientAddress, &addressLength);
     if (number < 0) {
       perror("recvfrom");
@@ -60,14 +55,14 @@ int main(int argc, char **argv){
     memcpy(&syn, message, sizeof(syn));
 
     if (!connected) {
-      peer = clientAddress;
-      peer_pkt = syn;
+      conn.peer = clientAddress;
+      conn.packet = syn;
       connected = true;
     }
-    if (syn.version != 1 || syn.type != 1 || peer_pkt.conn_id != syn.conn_id) {
+    if (syn.version != 1 || syn.type != 1 || conn.packet.conn_id != syn.conn_id) {
       continue;
     }
-    if (!fp_compare_sockaddr_in(&clientAddress, &peer)) {
+    if (!fp_cmp_sockaddr_in(&clientAddress, &conn.peer)) {
       continue;
     }
 
@@ -87,7 +82,7 @@ int main(int argc, char **argv){
     if(number<6)
       perror("send error");
 
-    sendto(socketDescriptor, &synack, sizeof(synack), 0,
+    sendto(sock, &synack, sizeof(synack), 0,
            (struct sockaddr*)&clientAddress, addressLength);
   }
   return 0;
