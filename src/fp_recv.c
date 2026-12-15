@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdbool.h>
 
 #define MAXLINE 65507
 
@@ -18,6 +19,13 @@ struct Packet
   uint32_t sqn;
   uint32_t txn;
 };
+
+bool compare_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b) {
+    if (a->sin_family != b->sin_family) return false;
+    if (a->sin_port != b->sin_port) return false;
+    if (a->sin_addr.s_addr != b->sin_addr.s_addr) return false;
+    return true;
+}
 
 int main(int argc, char **argv){
 
@@ -40,6 +48,9 @@ int main(int argc, char **argv){
   serverAddress.sin_family = AF_INET;
   serverAddress.sin_addr.s_addr = INADDR_ANY;
   serverAddress.sin_port = htons(port);
+
+  struct sockaddr_in peer = {0};
+  bool connected = false;
 
   bind(socketDescriptor, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
 
@@ -64,7 +75,14 @@ int main(int argc, char **argv){
     struct Packet syn;
     memcpy(&syn, message, sizeof(syn));
 
-    if (syn.version != 1 && syn.type != 1) {
+    if (syn.version != 1 || syn.type != 1) {
+      continue;
+    }
+    if (!connected) {
+      peer = clientAddress;
+      connected = true;
+    }
+    if (!compare_sockaddr_in(&clientAddress, &peer)) {
       continue;
     }
 
