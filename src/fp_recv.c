@@ -50,6 +50,7 @@ int main(int argc, char **argv){
   serverAddress.sin_port = htons(port);
 
   struct sockaddr_in peer = {0};
+  struct Packet peer_pkt = {0};
   bool connected = false;
 
   bind(socketDescriptor, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
@@ -75,12 +76,13 @@ int main(int argc, char **argv){
     struct Packet syn;
     memcpy(&syn, message, sizeof(syn));
 
-    if (syn.version != 1 || syn.type != 1) {
-      continue;
-    }
     if (!connected) {
       peer = clientAddress;
+      peer_pkt = syn;
       connected = true;
+    }
+    if (syn.version != 1 || syn.type != 1 || peer_pkt.conn_id != syn.conn_id) {
+      continue;
     }
     if (!compare_sockaddr_in(&clientAddress, &peer)) {
       continue;
