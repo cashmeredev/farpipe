@@ -6,6 +6,6 @@ recv       = ["./build/fp_recv",  "{port}"]
 # send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
 
 [run]
-cases = ["1.*"]
+cases = ["1"]
 exclude-cases = []
 outdir = "reports"

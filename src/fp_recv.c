@@ -6,26 +6,9 @@
 #include <unistd.h>
 #include <string.h>
 #include <stdbool.h>
+#include "farpipe.h"
 
 #define MAXLINE 65507
-
-struct Packet
-{
-  uint8_t version;
-  uint8_t type;
-  uint8_t flags;
-  uint8_t reserved;
-  uint32_t conn_id;
-  uint32_t sqn;
-  uint32_t txn;
-};
-
-bool compare_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b) {
-    if (a->sin_family != b->sin_family) return false;
-    if (a->sin_port != b->sin_port) return false;
-    if (a->sin_addr.s_addr != b->sin_addr.s_addr) return false;
-    return true;
-}
 
 int main(int argc, char **argv){
 
@@ -84,7 +67,7 @@ int main(int argc, char **argv){
     if (syn.version != 1 || syn.type != 1 || peer_pkt.conn_id != syn.conn_id) {
       continue;
     }
-    if (!compare_sockaddr_in(&clientAddress, &peer)) {
+    if (!fp_compare_sockaddr_in(&clientAddress, &peer)) {
       continue;
     }
 
