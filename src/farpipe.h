@@ -116,6 +116,31 @@ static inline bool fp_connect(
   return true;
 }
 
+static inline bool fp_recv_packet(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt,
+  struct sockaddr_in *from
+  ) {
+
+  uint8_t message[FP_MAX_LINE];
+  socklen_t addressLength = sizeof(*from);
+
+  ssize_t bytes = recvfrom(conn->socket, message, sizeof(message), 0,
+                           (struct sockaddr*)from, &addressLength);
+  if (bytes < 0) {
+    fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
+    return false;
+  }
+
+  if (!fp_packet_read(message, (size_t)bytes, pkt)) {
+    return false;
+  }
+  if (!fp_conn_matches(conn, pkt, from)) {
+    return false;
+  }
+  return true;
+}
+
 static inline bool fp_listen(struct Fp_Connection *conn, int port) {
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
@@ -131,26 +156,12 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
     perror("bind");
     return false;
   }
-  uint8_t message[FP_MAX_LINE];
-
+  conn->socket = sock;
+  struct Fp_Packet pkt;
+  struct sockaddr_in client_addr;
   while (1) {
-    struct sockaddr_in clientAddress;
-    socklen_t addressLength = sizeof(clientAddress);
+    if (!fp_recv_packet(conn, &pkt, &client_addr)) continue;
 
-    ssize_t bytes = recvfrom(sock, message, sizeof(message), 0,
-                              (struct sockaddr*)&clientAddress, &addressLength);
-    if (bytes < 0) {
-      fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
-      continue;
-    }
-
-    struct Fp_Packet pkt;
-    if (!fp_packet_read(message, (size_t)bytes, &pkt)) {
-      continue;
-    }
-    if (!fp_conn_matches(conn, &pkt, &clientAddress)) {
-      continue;
-    }
     if (pkt.type != FP_SYN) {
       continue;
     }
@@ -159,7 +170,7 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
     if (!conn->connected) {
       conn->connected = true;
       conn->conn_id = pkt.conn_id;
-      conn->peer = clientAddress;
+      conn->peer = client_addr;
     }
 
     struct Fp_Packet syn_ack = {
@@ -168,11 +179,11 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
       .conn_id = pkt.conn_id,
     };
 
-    uint8_t out[FP_HEADER_LEN];
-    fp_packet_write(&syn_ack, out);
+    uint8_t data[FP_HEADER_LEN];
+    fp_packet_write(&syn_ack, data);
 
-    if (sendto(sock, out, sizeof(out), 0,
-               (struct sockaddr*)&clientAddress, addressLength) < 0) {
+    if (sendto(sock, data, sizeof(data), 0,
+               (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
       perror("sendto");
     }
   }

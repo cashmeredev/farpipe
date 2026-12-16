@@ -6,8 +6,6 @@
 #include <unistd.h>
 #include "farpipe.h"
 
-#define MAXLINE 65507
-
 int main(int argc, char **argv)
 {
   if (argc != 2)
