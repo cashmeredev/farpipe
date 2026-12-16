@@ -6,8 +6,10 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <time.h>
-#include "farpipe.h"
 #include <sys/random.h>
+#include <errno.h>
+
+#include "farpipe.h"
 
 #define MAXLINE 65507
 
@@ -80,9 +82,17 @@ int main(int argc, char **argv)
       fprintf(stderr, "ERROR: no response from server!\n");
       return 1;
     }
+
     if (now >= next_syn) {
-      send(sock, syn_data, sizeof(syn_data), 0);
+      // TODO: fp_socket_send
+      if (send(sock, syn_data, sizeof(syn_data), 0) && errno != ECONNREFUSED) {
+        fprintf(stderr, "ERROR: could not send data!\n");
+      };
       next_syn = now + retry_in;
+      retry_in = retry_in * 2;
+      if (retry_in > SYN_RETRY_MAX_MS) {
+        retry_in = SYN_RETRY_MAX_MS;
+      }
     }
   }
 
