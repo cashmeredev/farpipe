@@ -141,6 +141,40 @@ static inline bool fp_recv_packet(
   return true;
 }
 
+static inline void fp_conn_open(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt,
+  struct sockaddr_in client_addr
+  )
+{
+  conn->connected = true;
+  conn->conn_id   = pkt->conn_id;
+  conn->peer      = client_addr;
+}
+
+static inline bool fp_send_packet(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt,
+  struct sockaddr_in client_addr
+  ) {
+
+  struct Fp_Packet syn_ack = {
+    .version = FP_VERSION,
+    .type    = FP_SYNACK,
+    .conn_id = pkt->conn_id,
+  };
+
+  uint8_t data[FP_HEADER_LEN];
+  fp_packet_write(&syn_ack, data);
+
+  if (sendto(conn->socket, data, sizeof(data), 0,
+             (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
+    perror("sendto");
+    return false;
+  }
+  return true;
+}
+
 static inline bool fp_listen(struct Fp_Connection *conn, int port) {
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
@@ -168,24 +202,10 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
 
     /* only a valid SYN opens the connection */
     if (!conn->connected) {
-      conn->connected = true;
-      conn->conn_id = pkt.conn_id;
-      conn->peer = client_addr;
+      fp_conn_open(conn, &pkt, client_addr);
     }
 
-    struct Fp_Packet syn_ack = {
-      .version = FP_VERSION,
-      .type    = FP_SYNACK,
-      .conn_id = pkt.conn_id,
-    };
-
-    uint8_t data[FP_HEADER_LEN];
-    fp_packet_write(&syn_ack, data);
-
-    if (sendto(sock, data, sizeof(data), 0,
-               (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
-      perror("sendto");
-    }
+    if (!fp_send_packet(conn, &pkt, client_addr)) continue;
   }
 }
 
