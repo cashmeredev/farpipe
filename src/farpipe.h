@@ -57,15 +57,15 @@ static inline uint32_t fp_get32(const uint8_t *buffer)
 }
 
 /* struct Fp_Packet -> 16 header bytes of the datagram */
-static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *buffer)
+static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
 {
-  buffer[0] = pkt->version;
-  buffer[1] = pkt->type;
-  buffer[2] = pkt->flags;
-  buffer[3] = pkt->reserved;
-  fp_put32(buffer + 4, pkt->conn_id);
-  fp_put32(buffer + 8, pkt->seq);
-  fp_put32(buffer + 12, pkt->txn);
+  data[0] = pkt->version;
+  data[1] = pkt->type;
+  data[2] = pkt->flags;
+  data[3] = pkt->reserved;
+  fp_put32(data + 4, pkt->conn_id);
+  fp_put32(data + 8, pkt->seq);
+  fp_put32(data + 12, pkt->txn);
 }
 
 /* 16 header bytes of the datagram -> struct Fp_Packet; false if too short or wrong version */
