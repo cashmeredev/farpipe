@@ -14,6 +14,7 @@
 #define FP_DATA       3
 #define FP_ACK        4
 #define FP_HEADER_LEN 16
+#define FP_MAX_LINE   65507
 
 struct Fp_Packet
 {
@@ -31,6 +32,7 @@ struct Fp_Connection
   bool connected;
   uint32_t conn_id;
   struct sockaddr_in peer;
+  int socket;
 };
 
 static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b)
@@ -93,6 +95,87 @@ static inline bool fp_conn_matches(const struct Fp_Connection *conn, const struc
   if (!conn->connected) return true;
   if (pkt->conn_id != conn->conn_id) return false;
   return fp_cmp_sockaddr_in(from, &conn->peer);
+}
+
+static inline bool fp_connect(
+  struct Fp_Connection *conn,
+  struct sockaddr_in *server
+  ) {
+  int sock = socket(AF_INET, SOCK_DGRAM, 0);
+  if (sock < 0) {
+    fprintf(stderr, "ERROR: could not create to socket!\n");
+    return false;
+  }
+  conn->socket = sock;
+
+  if (connect(conn->socket, (struct sockaddr *) server, sizeof(*server)) < 0) {
+    fprintf(stderr, "ERROR: could not establish connection to server!\n");
+    return false;
+  }
+  conn->peer = *server;
+  return true;
+}
+
+static inline bool fp_listen(struct Fp_Connection *conn, int port) {
+  int sock = socket(AF_INET, SOCK_DGRAM, 0);
+  if (sock < 0) {
+    perror("socket");
+    return false;
+  }
+  struct sockaddr_in serverAddress = {0};
+  serverAddress.sin_family = AF_INET;
+  serverAddress.sin_addr.s_addr = INADDR_ANY;
+  serverAddress.sin_port = htons(port);
+
+  if (bind(sock, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0) {
+    perror("bind");
+    return false;
+  }
+  uint8_t message[FP_MAX_LINE];
+
+  while (1) {
+    struct sockaddr_in clientAddress;
+    socklen_t addressLength = sizeof(clientAddress);
+
+    ssize_t bytes = recvfrom(sock, message, sizeof(message), 0,
+                              (struct sockaddr*)&clientAddress, &addressLength);
+    if (bytes < 0) {
+      fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
+      continue;
+    }
+
+    struct Fp_Packet pkt;
+    if (!fp_packet_read(message, (size_t)bytes, &pkt)) {
+      continue;
+    }
+    if (!fp_conn_matches(conn, &pkt, &clientAddress)) {
+      continue;
+    }
+    if (pkt.type != FP_SYN) {
+      continue;
+    }
+
+    /* only a valid SYN opens the connection */
+    if (!conn->connected) {
+      conn->connected = true;
+      conn->conn_id = pkt.conn_id;
+      conn->peer = clientAddress;
+    }
+
+    struct Fp_Packet syn_ack = {
+      .version = FP_VERSION,
+      .type    = FP_SYNACK,
+      .conn_id = pkt.conn_id,
+    };
+
+    uint8_t out[FP_HEADER_LEN];
+    fp_packet_write(&syn_ack, out);
+
+    if (sendto(sock, out, sizeof(out), 0,
+               (struct sockaddr*)&clientAddress, addressLength) < 0) {
+      perror("sendto");
+    }
+  }
 }
 
 #endif

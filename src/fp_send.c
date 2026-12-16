@@ -11,8 +11,6 @@
 
 #include "farpipe.h"
 
-#define MAXLINE 65507
-
 #define SYN_RETRY_FIRST_MS 250
 #define SYN_RETRY_MAX_MS   8000
 #define CONNECT_TIMEOUT_MS 10000
@@ -43,24 +41,16 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  int sock = socket(AF_INET, SOCK_DGRAM, 0);
-  if (sock < 0) {
-    fprintf(stderr, "ERROR: could not create to socket!\n");
-    return 1;
-  }
-
-  if (connect(sock, (struct sockaddr *) &server, sizeof(server)) < 0) {
-    fprintf(stderr, "ERROR: could not establish connection to server!\n");
-    return 1;
-  }
-
-  // TODO: add fn to set random conn_id
   struct Fp_Connection conn = {0};
+  if (!fp_connect(&conn, &server)) {
+    return 1;
+  }
+  // CONNECT END
+  // TODO: add fn to set random conn_id
   if (getrandom(&conn.conn_id, sizeof(conn.conn_id), 0) != (ssize_t) sizeof(conn.conn_id)) {
     fprintf(stderr, "ERROR: could not set random conn_id!\n");
     return 1;
   };
-  conn.peer = server;
 
   struct Fp_Packet syn = {
     .version  = FP_VERSION,
@@ -85,7 +75,7 @@ int main(int argc, char **argv)
 
     if (now >= next_syn) {
       // TODO: fp_socket_send
-      if (send(sock, syn_data, sizeof(syn_data), 0) && errno != ECONNREFUSED) {
+      if (send(conn.socket, syn_data, sizeof(syn_data), 0) && errno != ECONNREFUSED) {
         fprintf(stderr, "ERROR: could not send data!\n");
       };
       next_syn = now + retry_in;
