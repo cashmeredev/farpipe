@@ -4,86 +4,81 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
-#include <string.h>
-#include <stdbool.h>
 #include "farpipe.h"
 
 #define MAXLINE 65507
 
-int main(int argc, char **argv){
-
+int main(int argc, char **argv)
+{
   if (argc != 2)
   {
-    fprintf(stderr, "Usage: %s <port>", argv[0]);
+    fprintf(stderr, "Usage: %s <port>\n", argv[0]);
     return 1;
   }
 
   in_port_t port = (in_port_t)atoi(argv[1]);
-  int sock = socket(AF_INET, SOCK_DGRAM, 0);
-  socklen_t addressLength;
-  char message[MAXLINE];
 
-  struct sockaddr_in  serverAddress, clientAddress;
+  int sock = socket(AF_INET, SOCK_DGRAM, 0);
+  if (sock < 0) {
+    perror("socket");
+    return 1;
+  }
+
+  struct sockaddr_in serverAddress = {0};
   serverAddress.sin_family = AF_INET;
   serverAddress.sin_addr.s_addr = INADDR_ANY;
   serverAddress.sin_port = htons(port);
 
-  struct Connection conn = {0};
-  bool connected = false;
+  if (bind(sock, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0) {
+    perror("bind");
+    return 1;
+  }
 
-  bind(sock, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
+  struct Fp_Connection conn = {0};
+  uint8_t message[MAXLINE];
 
-  printf("\nServer Started ...\n");
+  while (1) {
+    struct sockaddr_in clientAddress;
+    socklen_t addressLength = sizeof(clientAddress);
 
-  while(1) {
-    printf("\n");
-    addressLength = sizeof(clientAddress);
-
-    ssize_t number = recvfrom(sock, message, MAXLINE, 0,
-                           (struct sockaddr*)&clientAddress, &addressLength);
-    if (number < 0) {
-      perror("recvfrom");
+    ssize_t bytes = recvfrom(sock, message, sizeof(message), 0,
+                              (struct sockaddr*)&clientAddress, &addressLength);
+    if (bytes < 0) {
+      fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
       continue;
     }
 
-    if ((size_t)number < sizeof(struct Packet)) {
-      fprintf(stderr, "short datagram: (%zd bytes) ignored\n", number);
+    struct Fp_Packet pkt;
+    if (!fp_packet_read(message, (size_t)bytes, &pkt)) {
+      continue;
+    }
+    if (!fp_conn_matches(&conn, &pkt, &clientAddress)) {
+      continue;
+    }
+    if (pkt.type != FP_SYN) {
       continue;
     }
 
-    struct Packet syn;
-    memcpy(&syn, message, sizeof(syn));
-
-    if (!connected) {
+    /* only a valid SYN opens the connection */
+    if (!conn.connected) {
+      conn.connected = true;
+      conn.conn_id = pkt.conn_id;
       conn.peer = clientAddress;
-      conn.packet = syn;
-      connected = true;
-    }
-    if (syn.version != 1 || syn.type != 1 || conn.packet.conn_id != syn.conn_id) {
-      continue;
-    }
-    if (!fp_cmp_sockaddr_in(&clientAddress, &conn.peer)) {
-      continue;
     }
 
-    struct Packet synack = {
-      .version  = 1,
-      .type     = 2,
-      .flags    = syn.flags,
-      .reserved = 0,
-      .conn_id  = syn.conn_id,
-      .sqn      = syn.sqn,
-      .txn      = syn.txn,
+    struct Fp_Packet synack = {
+      .version = FP_VERSION,
+      .type    = FP_SYNACK,
+      .conn_id = pkt.conn_id,
     };
 
+    uint8_t out[FP_HEADER_LEN];
+    fp_packet_write(&synack, out);
 
-    printf("\n Client's Message: %s ",message);
-
-    if(number<6)
-      perror("send error");
-
-    sendto(sock, &synack, sizeof(synack), 0,
-           (struct sockaddr*)&clientAddress, addressLength);
+    if (sendto(sock, out, sizeof(out), 0,
+               (struct sockaddr*)&clientAddress, addressLength) < 0) {
+      perror("sendto");
+    }
   }
   return 0;
 }
