@@ -7,6 +7,7 @@
 #include <string.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <poll.h>
 
 #define FP_VERSION    1
 #define FP_SYN        1
@@ -119,8 +120,14 @@ static inline bool fp_connect(
 static inline bool fp_recv_packet(
   struct Fp_Connection *conn,
   struct Fp_Packet *pkt,
-  struct sockaddr_in *from
+  struct sockaddr_in *from,
+  int timeout_ms
   ) {
+
+  struct pollfd pfd = { .fd = conn->socket, .events = POLLIN };
+  if (poll(&pfd, 1, timeout_ms) <= 0) {
+    return false;
+  }
 
   uint8_t message[FP_MAX_LINE];
   socklen_t addressLength = sizeof(*from);
@@ -194,7 +201,7 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
   struct Fp_Packet pkt;
   struct sockaddr_in client_addr;
   while (1) {
-    if (!fp_recv_packet(conn, &pkt, &client_addr)) continue;
+    if (!fp_recv_packet(conn, &pkt, &client_addr, -1)) continue;
 
     if (pkt.type != FP_SYN) {
       continue;

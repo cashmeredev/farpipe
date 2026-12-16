@@ -84,6 +84,14 @@ int main(int argc, char **argv)
         retry_in = SYN_RETRY_MAX_MS;
       }
     }
+    int64_t wake = next_syn < start + CONNECT_TIMEOUT_MS ? next_syn : start + CONNECT_TIMEOUT_MS;
+    struct Fp_Packet pkt;
+    struct sockaddr_in from;
+    if (fp_recv_packet(&conn, &pkt, &from, (int)(wake - now))
+        && pkt.conn_id == conn.conn_id
+        && (pkt.type == FP_SYNACK || pkt.type == FP_ACK)) {
+      conn.connected = true;
+    }
   }
 
   return 0;
