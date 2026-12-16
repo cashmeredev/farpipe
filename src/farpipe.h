@@ -11,6 +11,8 @@
 #define FP_VERSION    1
 #define FP_SYN        1
 #define FP_SYNACK     2
+#define FP_DATA       3
+#define FP_ACK        4
 #define FP_HEADER_LEN 16
 
 struct Fp_Packet

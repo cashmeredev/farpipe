@@ -2,7 +2,7 @@ CC := "clang"
 CFLAGS := "-Wall -Wextra -O2 -Wpedantic -Wshadow -Wconversion -Wformat=2 -Wvla -std=c11 -Werror"
 SRC := "src/farpipe.h"
 FPT := env_var("HOME") / "farpipe-testsuite/fpt"
-PROGRAMS := "tcp_echo udp_echo fp_recv"
+PROGRAMS := "tcp_echo udp_echo fp_recv fp_send"
 
 build:
     mkdir -p build
