@@ -216,6 +216,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   conn->socket = sock;
   struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
+  uint32_t temp_seq = 0;
   while (1) {
     uint8_t buffer[FP_HEADER_LEN];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
@@ -235,11 +236,14 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
     } if (pkt_in.type == FP_DATA) {
+      if (temp_seq == pkt_in.seq) {
+        temp_seq = pkt_in.seq+1;
+      }
       struct Fp_Packet pkt_out = {
         .conn_id   = pkt_in.conn_id,
         .version   = FP_VERSION,
         .type      = FP_ACK,
-        .cum       = pkt_in.seq+1,
+        .cum       = temp_seq,
         .txn       = pkt_in.txn,
         .limit     = 1025,
         .ack_delay = 0,
