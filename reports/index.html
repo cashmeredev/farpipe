@@ -28,125 +28,145 @@
 </head>
 <body>
 <h1>farpipe-testsuite report</h1>
-<p class="meta">2026-12-16 13:29:41 &middot; 20 cases &middot; <span class="PASS">20 PASS</span></p>
+<p class="meta">2026-12-17 10:24:36 &middot; 24 cases &middot; <span class="PASS">24 PASS</span></p>
 <h2>1 Packet format and handshake</h2>
-<h3>1.1 Accepting a connection</h3>
-<details><summary><span class="id">1.1.1</span><span class="status PASS">PASS</span><span>a SYN gets a SYNACK</span><span class="time">7 ms</span></summary><div class="body"><p>The suite sends a SYN. A SYNACK must come back within 500 ms.</p><p class="meta">SPEC.org section 4.1 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.0 ms  ..  starting testee: ./build/fp_recv 41514
-     6.5 ms  TX  SYN       conn_id=5eed1234
-     6.6 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.2</span><span class="status PASS">PASS</span><span>the SYNACK is a clean 16-byte header</span><span class="time">7 ms</span></summary><div class="body"><p>The SYNACK must be exactly 16 bytes long, with version 1 and with flags, the reserved byte, seq, and txn all set to 0.</p><p class="meta">SPEC.org section 2 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.0 ms  ..  starting testee: ./build/fp_recv 40575
-     6.8 ms  TX  SYN       conn_id=5eed1234
-     6.9 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.3</span><span class="status PASS">PASS</span><span>the SYNACK echoes the SYN&#x27;s conn_id</span><span class="time">41 ms</span></summary><div class="body"><p>The client chooses the conn_id and the server adopts it. Checked with four IDs, each against a fresh testee: 00000000, ffffffff, 12345678, and 80000001.</p><p class="meta">SPEC.org section 4.1 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.0 ms  ..  starting testee: ./build/fp_recv 52755
-     7.4 ms  TX  SYN       conn_id=00000000
-     7.6 ms  RX  SYNACK    conn_id=00000000
-     8.7 ms  ..  starting testee: ./build/fp_recv 55210
-    17.4 ms  TX  SYN       conn_id=ffffffff
-    17.5 ms  RX  SYNACK    conn_id=ffffffff
-    18.7 ms  ..  starting testee: ./build/fp_recv 33128
-    28.5 ms  TX  SYN       conn_id=12345678
-    28.7 ms  RX  SYNACK    conn_id=12345678
-    29.9 ms  ..  starting testee: ./build/fp_recv 51449
-    39.6 ms  TX  SYN       conn_id=80000001
-    39.8 ms  RX  SYNACK    conn_id=80000001</pre></div></details>
-<details><summary><span class="id">1.1.4</span><span class="status PASS">PASS</span><span>a repeated SYN gets another SYNACK</span><span class="time">611 ms</span></summary><div class="body"><p>SYNACKs get lost. When that happens the client resends its SYN, and the server has to answer again. The suite sends the same SYN three times, 200 ms apart, and expects a SYNACK each time.</p><p class="meta">SPEC.org section 4.3 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 41507
-     9.8 ms  TX  SYN       conn_id=5eed1234
-    10.0 ms  RX  SYNACK    conn_id=5eed1234
-   210.2 ms  TX  SYN       conn_id=5eed1234
-   210.4 ms  RX  SYNACK    conn_id=5eed1234
-   410.6 ms  TX  SYN       conn_id=5eed1234
-   410.8 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.5</span><span class="status PASS">PASS</span><span>datagrams shorter than a header are ignored</span><span class="time">912 ms</span></summary><div class="body"><p>Before sending any SYN, the suite sends datagrams of 0, 1, and 15 bytes. Nothing may come back, the testee must keep running, and a proper SYN afterward must still get an answer.</p><p class="meta">SPEC.org section 2.1 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 40594
-    10.2 ms  TX  0 bytes, too short for a header: 
-   310.5 ms  TX  1 bytes, too short for a header: 01
-   611.0 ms  TX  15 bytes, too short for a header: 010100005eed123400000000000000
-   911.6 ms  TX  SYN       conn_id=5eed1234
-   912.0 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.6</span><span class="status PASS">PASS</span><span>a SYN with a different version is ignored</span><span class="time">612 ms</span></summary><div class="body"><p>SYNs with version 0 and version 2 must go unanswered. A version 1 SYN afterward must be answered.</p><p class="meta">SPEC.org section 2.1 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 39958
-    10.5 ms  TX  SYN       conn_id=5eed1234 version=0
-   310.9 ms  TX  SYN       conn_id=5eed1234 version=2
-   611.5 ms  TX  SYN       conn_id=5eed1234
-   611.9 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.7</span><span class="status PASS">PASS</span><span>only a SYN opens a connection</span><span class="time">1213 ms</span></summary><div class="body"><p>Before sending any SYN, the suite sends a SYNACK, a DATA packet with a payload, an ACK, and a packet with the unknown type 99. None of them may be answered. A SYN afterward must be.</p><p class="meta">SPEC.org section 4.1 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 47180
-    10.7 ms  TX  SYNACK    conn_id=5eed1234
-   311.2 ms  TX  DATA      conn_id=5eed1234 seq=0 txn=0 +9 bytes
-   611.8 ms  TX  ACK       conn_id=5eed1234 cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0
-   912.3 ms  TX  type 99   conn_id=5eed1234
-  1212.9 ms  TX  SYN       conn_id=5eed1234
-  1213.3 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.8</span><span class="status PASS">PASS</span><span>after the handshake, a second address is ignored</span><span class="time">511 ms</span></summary><div class="body"><p>A listener serves one connection, with whoever sent the first SYN. After the handshake, a second suite socket sends a SYN with the same conn_id from a different port. It must not get a SYNACK within 500 ms: a matching conn_id alone doesn&#x27;t make a packet part of the connection. The first client then resends its SYN and must still get an answer.</p><p class="meta">SPEC.org section 4.4 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 36871
-    10.0 ms  TX  SYN       conn_id=5eed1234
-    10.1 ms  RX  SYNACK    conn_id=5eed1234
-    10.2 ms  TX  SYN       conn_id=5eed1234
-   510.5 ms  TX  SYN       conn_id=5eed1234
-   510.7 ms  RX  SYNACK    conn_id=5eed1234</pre></div></details>
-<details><summary><span class="id">1.1.9</span><span class="status PASS">PASS</span><span>after the handshake, a different conn_id is ignored</span><span class="time">509 ms</span></summary><div class="body"><p>After the handshake, the suite sends a SYN with a different conn_id from the same address. It must go unanswered, and every packet the testee sends over the next 500 ms must carry the connection&#x27;s conn_id.</p><p class="meta">SPEC.org section 4.4 &middot; testee role: recv</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_recv 33997
-     8.5 ms  TX  SYN       conn_id=5eed1234
-     8.7 ms  RX  SYNACK    conn_id=5eed1234
-     8.8 ms  TX  SYN       conn_id=0badf00d</pre></div></details>
-<h3>1.2 Opening a connection</h3>
-<details><summary><span class="id">1.2.1</span><span class="status PASS">PASS</span><span>the first packet is a clean SYN</span><span class="time">5 ms</span></summary><div class="body"><p>The testee is started with the suite&#x27;s address. Its first datagram must arrive within 1 s and be a SYN: exactly 16 bytes, version 1, with flags, the reserved byte, seq, and txn all set to 0.</p><p class="meta">SPEC.org section 4.1 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 43139
-     4.9 ms  RX  SYN       conn_id=8667d330</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.2</span><span class="status PASS">PASS</span><span>an unanswered SYN is resent unchanged</span><span class="time">1204 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer. At least three SYNs must arrive within 1.2 s, all byte-for-byte identical (same conn_id) and all from the same port.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 43033
-     4.4 ms  RX  SYN       conn_id=facb0d18
-   254.7 ms  RX  SYN       conn_id=facb0d18
-   755.4 ms  RX  SYN       conn_id=facb0d18</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<h3>1.1 Receiver: accepting a connection</h3>
+<p class="meta">2 Packet header; 2.1 Packets to ignore; 3 Packet types; 4.1 Handshake; 4.3 A lost SYNACK; 4.4 One connection per socket (SPEC.org) &middot; guide: ~/farpipe-testsuite/guide/1-packet-format-and-handshake/1.1-receiver-accepting-a-connection.org &middot; <a href="https://beej.us/guide/bgnet/html/#datagram">Beej&#x27;s Guide 6.3: Datagram Sockets</a> &middot; <a href="https://beej.us/guide/bgnet/html/#sendtorecv">Beej&#x27;s Guide 5.8: sendto() and recvfrom()</a> &middot; <a href="https://beej.us/guide/bgnet/html/#byte-order">Beej&#x27;s Guide 3.2: Byte Order</a> &middot; <a href="https://beej.us/guide/bgnet/html/#htonsman">Beej&#x27;s Guide 9.12: htons(), htonl(), ntohs(), ntohl()</a> &middot; <a href="https://beej.us/guide/bgnet/html/#serialization">Beej&#x27;s Guide 7.5: Serialization, how to pack data</a></p>
+<details><summary><span class="id">1.1.1</span><span class="status PASS">PASS</span><span>a SYN gets a SYNACK</span><span class="time">7 ms</span></summary><div class="body"><p>The suite sends a SYN. A SYNACK must come back within 500 ms.</p><p class="meta">4.1 Handshake (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.0 ms                (starting testee: ./build/fp_recv 37813)
+     6.5 ms  you received  SYN       conn_id=5eed1234
+     6.6 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.2</span><span class="status PASS">PASS</span><span>the SYNACK is a clean 16-byte header</span><span class="time">6 ms</span></summary><div class="body"><p>The SYNACK must be exactly 16 bytes long, with version 1 and with flags, the reserved byte, seq, and txn all set to 0.</p><p class="meta">2 Packet header (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.0 ms                (starting testee: ./build/fp_recv 58087)
+     6.2 ms  you received  SYN       conn_id=5eed1234
+     6.2 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.3</span><span class="status PASS">PASS</span><span>the SYNACK echoes the SYN&#x27;s conn_id</span><span class="time">33 ms</span></summary><div class="body"><p>The client chooses the conn_id and the server adopts it. Checked with four IDs, each against a fresh testee: 00000000, ffffffff, 12345678, and 80000001.</p><p class="meta">4.1 Handshake (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.0 ms                (starting testee: ./build/fp_recv 46750)
+     6.2 ms  you received  SYN       conn_id=00000000
+     6.3 ms  you sent      SYNACK    conn_id=00000000
+     7.4 ms                (starting testee: ./build/fp_recv 47238)
+    13.8 ms  you received  SYN       conn_id=ffffffff
+    13.9 ms  you sent      SYNACK    conn_id=ffffffff
+    15.1 ms                (starting testee: ./build/fp_recv 38680)
+    22.1 ms  you received  SYN       conn_id=12345678
+    22.2 ms  you sent      SYNACK    conn_id=12345678
+    23.3 ms                (starting testee: ./build/fp_recv 41619)
+    31.4 ms  you received  SYN       conn_id=80000001
+    31.6 ms  you sent      SYNACK    conn_id=80000001</pre></div></details>
+<details><summary><span class="id">1.1.4</span><span class="status PASS">PASS</span><span>a repeated SYN gets another SYNACK</span><span class="time">611 ms</span></summary><div class="body"><p>SYNACKs get lost. When that happens the client resends its SYN, and the server has to answer again. The suite sends the same SYN three times, 200 ms apart, and expects a SYNACK each time.</p><p class="meta">4.3 A lost SYNACK (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 54984)
+     9.4 ms  you received  SYN       conn_id=5eed1234
+     9.5 ms  you sent      SYNACK    conn_id=5eed1234
+   209.8 ms  you received  SYN       conn_id=5eed1234
+   210.2 ms  you sent      SYNACK    conn_id=5eed1234
+   410.4 ms  you received  SYN       conn_id=5eed1234
+   410.8 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.5</span><span class="status PASS">PASS</span><span>datagrams shorter than a header are ignored</span><span class="time">913 ms</span></summary><div class="body"><p>Before sending any SYN, the suite sends datagrams of 0, 1, and 15 bytes. Nothing may come back, the testee must keep running, and a proper SYN afterward must still get an answer.</p><p class="meta">2.1 Packets to ignore (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 45941)
+    10.7 ms  you received  0 bytes, too short for a header: 
+   311.3 ms  you received  1 bytes, too short for a header: 01
+   611.9 ms  you received  15 bytes, too short for a header: 010100005eed123400000000000000
+   912.3 ms  you received  SYN       conn_id=5eed1234
+   912.7 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.6</span><span class="status PASS">PASS</span><span>a SYN with a different version is ignored</span><span class="time">611 ms</span></summary><div class="body"><p>SYNs with version 0 and version 2 must go unanswered. A version 1 SYN afterward must be answered.</p><p class="meta">2.1 Packets to ignore (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 48437)
+     9.8 ms  you received  SYN       conn_id=5eed1234 version=0
+   310.4 ms  you received  SYN       conn_id=5eed1234 version=2
+   611.0 ms  you received  SYN       conn_id=5eed1234
+   611.2 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.7</span><span class="status PASS">PASS</span><span>only a SYN opens a connection</span><span class="time">1214 ms</span></summary><div class="body"><p>Before sending any SYN, the suite sends a SYNACK, a DATA packet with a payload, an ACK, and a packet with the unknown type 99. None of them may be answered. A SYN afterward must be.</p><p class="meta">4.1 Handshake (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 48102)
+    10.7 ms  you received  SYNACK    conn_id=5eed1234
+   311.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +9 bytes
+   612.0 ms  you received  ACK       conn_id=5eed1234 cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0
+   912.6 ms  you received  type 99   conn_id=5eed1234
+  1213.2 ms  you received  SYN       conn_id=5eed1234
+  1213.5 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.8</span><span class="status PASS">PASS</span><span>after the handshake, a second address is ignored</span><span class="time">512 ms</span></summary><div class="body"><p>A listener serves one connection, with whoever sent the first SYN. After the handshake, a second suite socket sends a SYN with the same conn_id from a different port. It must not get a SYNACK within 500 ms: a matching conn_id alone doesn&#x27;t make a packet part of the connection. The first client then resends its SYN and must still get an answer.</p><p class="meta">4.4 One connection per socket (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 33736)
+    10.5 ms  you received  SYN       conn_id=5eed1234
+    10.7 ms  you sent      SYNACK    conn_id=5eed1234
+    10.7 ms  you received  SYN       conn_id=5eed1234
+   511.4 ms  you received  SYN       conn_id=5eed1234
+   511.8 ms  you sent      SYNACK    conn_id=5eed1234</pre></div></details>
+<details><summary><span class="id">1.1.9</span><span class="status PASS">PASS</span><span>after the handshake, a different conn_id is ignored</span><span class="time">511 ms</span></summary><div class="body"><p>After the handshake, the suite sends a SYN with a different conn_id from the same address. It must go unanswered, and every packet the testee sends over the next 500 ms must carry the connection&#x27;s conn_id.</p><p class="meta">4.4 One connection per socket (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 33622)
+    10.2 ms  you received  SYN       conn_id=5eed1234
+    10.6 ms  you sent      SYNACK    conn_id=5eed1234
+    10.7 ms  you received  SYN       conn_id=0badf00d</pre></div></details>
+<h3>1.2 Sender: opening a connection</h3>
+<p class="meta">2 Packet header; 2.1 Packets to ignore; 4.1 Handshake; 4.2 The client waits for an answer (SPEC.org) &middot; guide: ~/farpipe-testsuite/guide/1-packet-format-and-handshake/1.2-sender-opening-a-connection.org &middot; <a href="https://beej.us/guide/bgnet/html/#connect">Beej&#x27;s Guide 5.4: connect()</a> &middot; <a href="https://beej.us/guide/bgnet/html/#sendtorecv">Beej&#x27;s Guide 5.8: sendto() and recvfrom()</a> &middot; <a href="https://beej.us/guide/bgnet/html/#blocking">Beej&#x27;s Guide 7.1: Blocking</a> &middot; <a href="https://beej.us/guide/bgnet/html/#poll">Beej&#x27;s Guide 7.2: poll(), synchronous I/O multiplexing</a> &middot; <a href="https://beej.us/guide/bgnet/html/#pollman">Beej&#x27;s Guide 9.17: poll()</a> &middot; <a href="https://beej.us/guide/bgnet/html/#errnoman">Beej&#x27;s Guide 9.10: errno</a> &middot; <a href="https://man7.org/linux/man-pages/man2/getrandom.2.html">Linux manual page: getrandom(2)</a> &middot; <a href="https://man7.org/linux/man-pages/man3/clock_gettime.3.html">Linux manual page: clock_gettime(3)</a></p>
+<details><summary><span class="id">1.2.1</span><span class="status PASS">PASS</span><span>the first packet is a clean SYN</span><span class="time">6 ms</span></summary><div class="body"><p>The testee is started with the suite&#x27;s address. Its first datagram must arrive within 1 s and be a SYN: exactly 16 bytes, version 1, with flags, the reserved byte, seq, and txn all set to 0.</p><p class="meta">4.1 Handshake (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 45024)
+     5.7 ms  you sent      SYN       conn_id=d3976927</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.2</span><span class="status PASS">PASS</span><span>every connection gets a fresh random conn_id</span><span class="time">19 ms</span></summary><div class="body"><p>The testee is started three times in quick succession, and all three conn_ids must differ. An ID derived from the clock in seconds fails here: it has to come from a random source.</p><p class="meta">4.1 Handshake (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 60574)
+     4.9 ms  you sent      SYN       conn_id=14a438aa
+     6.2 ms                (starting testee: ./build/fp_send 127.0.0.1 39911)
+    11.0 ms  you sent      SYN       conn_id=bb04e98c
+    12.4 ms                (starting testee: ./build/fp_send 127.0.0.1 59119)
+    17.3 ms  you sent      SYN       conn_id=6840bb5b</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.3</span><span class="status PASS">PASS</span><span>the SYN retry interval doubles: 250, 500, 1000 ms</span><span class="time">2606 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer and measures the gaps between the first four SYNs. The expected gaps are 250, 500, and 1000 ms. Accepted ranges: 200-450, 400-800, and 800-1500 ms.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 38886
-     5.2 ms  RX  SYN       conn_id=e5df2e07
-   255.4 ms  RX  SYN       conn_id=e5df2e07
-   756.1 ms  RX  SYN       conn_id=e5df2e07
-  1757.3 ms  RX  SYN       conn_id=e5df2e07</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<details><summary><span class="id">1.2.3</span><span class="status PASS">PASS</span><span>with no answer yet, the testee waits instead of exiting</span><span class="time">1005 ms</span></summary><div class="body"><p>The suite receives the SYN and doesn&#x27;t answer. One second later the testee must still be running: it is waiting for an answer. Whether it sends more SYNs meanwhile doesn&#x27;t matter yet.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 44367)
+     4.9 ms  you sent      SYN       conn_id=0ad6461b
+   255.3 ms  you sent      SYN       conn_id=0ad6461b
+   755.6 ms  you sent      SYN       conn_id=0ad6461b</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+ERROR: could not send data!
+ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.4</span><span class="status PASS">PASS</span><span>the SYNACK gets read</span><span class="time">6 ms</span></summary><div class="body"><p>The suite answers the first SYN with a SYNACK. Within 500 ms the testee has to take it out of its socket: the suite looks at the socket&#x27;s receive queue (on Linux, in /proc/net/udp). What the testee does after reading it doesn&#x27;t matter yet; exiting with status 0 is fine.</p><p class="meta">4.1 Handshake; 4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 37403)
+     4.9 ms  you sent      SYN       conn_id=a22bdfcd
+     5.0 ms  you received  SYNACK    conn_id=a22bdfcd
+     6.0 ms                (the testee exited with status 0)</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.5</span><span class="status PASS">PASS</span><span>an unanswered SYN is sent again</span><span class="time">255 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer. A second SYN must arrive within 1.5 s of the first. How long the testee waits before resending is checked later, in 1.2.8 and 1.2.9.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 49823)
+     4.8 ms  you sent      SYN       conn_id=1fc21385
+   255.0 ms  you sent      SYN       conn_id=1fc21385</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.6</span><span class="status PASS">PASS</span><span>no more SYNs after the SYNACK</span><span class="time">1508 ms</span></summary><div class="body"><p>The suite answers the first SYN with a SYNACK. No further SYN may arrive in the next 1.5 s. Other packets are fine.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 56864)
+     6.2 ms  you sent      SYN       conn_id=e82a1041
+     6.3 ms  you received  SYNACK    conn_id=e82a1041</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.7</span><span class="status PASS">PASS</span><span>a resent SYN is identical and comes from the same port</span><span class="time">1206 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer and collects the SYNs that arrive within 1.2 s of the testee&#x27;s start. There must be at least two, all byte-for-byte identical (same conn_id) and all from the same port.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 59958)
+     5.7 ms  you sent      SYN       conn_id=4e9acffc
+   255.9 ms  you sent      SYN       conn_id=4e9acffc
+   756.7 ms  you sent      SYN       conn_id=4e9acffc</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+ERROR: could not send data!
+ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.8</span><span class="status PASS">PASS</span><span>the first retry comes after 250 ms</span><span class="time">256 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer and measures the time between the first and the second SYN. Expected: 250 ms. Accepted: 200-450 ms.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 51412)
+     4.9 ms  you sent      SYN       conn_id=80a86214
+   255.5 ms  you sent      SYN       conn_id=80a86214</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.9</span><span class="status PASS">PASS</span><span>the SYN retry interval doubles: 250, 500, 1000 ms</span><span class="time">2606 ms</span></summary><div class="body"><p>The suite doesn&#x27;t answer and measures the gaps between the first four SYNs. The expected gaps are 250, 500, and 1000 ms. Accepted ranges: 200-450, 400-800, and 800-1500 ms. At least three SYNs must arrive within 1.2 s of the testee&#x27;s start.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 41576)
+     5.5 ms  you sent      SYN       conn_id=844dc08e
+   256.0 ms  you sent      SYN       conn_id=844dc08e
+   756.8 ms  you sent      SYN       conn_id=844dc08e
+  1757.9 ms  you sent      SYN       conn_id=844dc08e</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.4</span><span class="status PASS">PASS</span><span>every connection gets a fresh random conn_id</span><span class="time">19 ms</span></summary><div class="body"><p>The testee is started three times in quick succession, and all three conn_ids must differ. An ID derived from the clock in seconds fails here: it has to come from a random source.</p><p class="meta">SPEC.org section 4.1 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.2 ms  ..  starting testee: ./build/fp_send 127.0.0.1 36012
-     4.9 ms  RX  SYN       conn_id=120c66cc
-     6.3 ms  ..  starting testee: ./build/fp_send 127.0.0.1 47574
-    11.2 ms  RX  SYN       conn_id=ca9c0d66
-    12.6 ms  ..  starting testee: ./build/fp_send 127.0.0.1 53485
-    17.2 ms  RX  SYN       conn_id=79c1ffd9</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<details><summary><span class="id">1.2.10</span><span class="status PASS">PASS</span><span>a late SYNACK still completes the handshake</span><span class="time">2256 ms</span></summary><div class="body"><p>The suite lets two SYNs go by and answers the third. After that, no further SYN may arrive within 1.5 s.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 51952)
+     2.7 ms  you sent      SYN       conn_id=96f5b302
+   253.2 ms  you sent      SYN       conn_id=96f5b302
+   753.9 ms  you sent      SYN       conn_id=96f5b302
+   754.0 ms  you received  SYNACK    conn_id=96f5b302</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.5</span><span class="status PASS">PASS</span><span>no more SYNs after the SYNACK</span><span class="time">1506 ms</span></summary><div class="body"><p>The suite answers the first SYN with a SYNACK. No further SYN may arrive in the next 1.5 s. Other packets are fine.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 36343
-     4.1 ms  RX  SYN       conn_id=aca91610
-     4.2 ms  TX  SYNACK    conn_id=aca91610</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.6</span><span class="status PASS">PASS</span><span>a late SYNACK still completes the handshake</span><span class="time">2256 ms</span></summary><div class="body"><p>The suite lets two SYNs go by and answers the third. After that, no further SYN may arrive within 1.5 s.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 42155
-     4.7 ms  RX  SYN       conn_id=fdc0f952
-   255.2 ms  RX  SYN       conn_id=fdc0f952
-   755.7 ms  RX  SYN       conn_id=fdc0f952
-   755.8 ms  TX  SYNACK    conn_id=fdc0f952</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
-ERROR: could not send data!
+<details><summary><span class="id">1.2.11</span><span class="status PASS">PASS</span><span>a SYNACK with the wrong conn_id is ignored</span><span class="time">1758 ms</span></summary><div class="body"><p>The suite answers the first SYN with a SYNACK carrying a different conn_id. The testee must not accept it and must resend its SYN. The correct SYNACK then completes the handshake.</p><p class="meta">2.1 Packets to ignore (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 53509)
+     5.9 ms  you sent      SYN       conn_id=ca604313
+     6.0 ms  you received  SYNACK    conn_id=ca614313
+   255.7 ms  you sent      SYN       conn_id=ca604313
+   255.8 ms  you received  SYNACK    conn_id=ca604313</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.7</span><span class="status PASS">PASS</span><span>a SYNACK with the wrong conn_id is ignored</span><span class="time">1757 ms</span></summary><div class="body"><p>The suite answers the first SYN with a SYNACK carrying a different conn_id. The testee must not accept it and must resend its SYN. The correct SYNACK then completes the handshake.</p><p class="meta">SPEC.org section 2.1 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.2 ms  ..  starting testee: ./build/fp_send 127.0.0.1 50807
-     6.0 ms  RX  SYN       conn_id=58a73030
-     6.1 ms  TX  SYNACK    conn_id=58a63030
-   255.7 ms  RX  SYN       conn_id=58a73030
-   255.8 ms  TX  SYNACK    conn_id=58a73030</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<details><summary><span class="id">1.2.12</span><span class="status PASS">PASS</span><span>a malformed SYNACK is ignored</span><span class="time">1758 ms</span></summary><div class="body"><p>The suite answers the first SYN with a version 2 SYNACK and with a SYNACK truncated to 15 bytes. The testee must accept neither and must resend its SYN. The correct SYNACK then completes the handshake.</p><p class="meta">2.1 Packets to ignore (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 51897)
+     5.2 ms  you sent      SYN       conn_id=c9f68287
+     5.3 ms  you received  SYNACK    conn_id=c9f68287 version=2
+     5.3 ms  you received  15 bytes, too short for a header: 01020000c9f6828700000000000000
+   255.9 ms  you sent      SYN       conn_id=c9f68287
+   256.0 ms  you received  SYNACK    conn_id=c9f68287</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.8</span><span class="status PASS">PASS</span><span>a malformed SYNACK is ignored</span><span class="time">1757 ms</span></summary><div class="body"><p>The suite answers the first SYN with a version 2 SYNACK and with a SYNACK truncated to 15 bytes. The testee must accept neither and must resend its SYN. The correct SYNACK then completes the handshake.</p><p class="meta">SPEC.org section 2.1 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 33109
-     5.1 ms  RX  SYN       conn_id=ecbb16e7
-     5.2 ms  TX  SYNACK    conn_id=ecbb16e7 version=2
-     5.3 ms  TX  15 bytes, too short for a header: 01020000ecbb16e700000000000000
-   255.8 ms  RX  SYN       conn_id=ecbb16e7
-   255.9 ms  TX  SYNACK    conn_id=ecbb16e7</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
-ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.9</span><span class="status PASS">PASS</span><span>an ACK with the right conn_id also completes the handshake</span><span class="time">1507 ms</span></summary><div class="body"><p>The SYNACK can get lost while the server is already talking, so a DATA or ACK packet with the connection&#x27;s conn_id counts as an answer too. The suite answers the first SYN with an ACK instead of a SYNACK. No further SYN may arrive in the next 1.5 s.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 59726
-     4.9 ms  RX  SYN       conn_id=43cd3fcd
-     5.0 ms  TX  ACK       conn_id=43cd3fcd cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
-<details><summary><span class="id">1.2.10</span><span class="status PASS">PASS</span><span>a closed port isn&#x27;t fatal: the SYN is resent</span><span class="time">256 ms</span></summary><div class="body"><p>At first nothing is listening on the port. The suite&#x27;s kernel answers the first SYN with an ICMP &quot;port unreachable&quot;, which a connected UDP socket reports as ECONNREFUSED on the next call. The testee has to keep going. 120 ms after it starts, the suite opens the port and must receive a resent SYN within 1 s.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.2 ms  ..  starting testee: ./build/fp_send 127.0.0.1 48315
-   125.0 ms  ..  port 48315 is open now
-   256.0 ms  RX  SYN       conn_id=82020690</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<details><summary><span class="id">1.2.13</span><span class="status PASS">PASS</span><span>an ACK with the right conn_id also completes the handshake</span><span class="time">1507 ms</span></summary><div class="body"><p>The SYNACK can get lost while the server is already talking, so a DATA or ACK packet with the connection&#x27;s conn_id counts as an answer too. The suite answers the first SYN with an ACK instead of a SYNACK. No further SYN may arrive in the next 1.5 s.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 37252)
+     4.9 ms  you sent      SYN       conn_id=d46695bf
+     5.0 ms  you received  ACK       conn_id=d46695bf cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!</pre></div></details>
+<details><summary><span class="id">1.2.14</span><span class="status PASS">PASS</span><span>a closed port isn&#x27;t fatal: the SYN is resent</span><span class="time">255 ms</span></summary><div class="body"><p>At first nothing is listening on the port. The suite&#x27;s kernel answers the first SYN with an ICMP &quot;port unreachable&quot;, which a connected UDP socket reports as ECONNREFUSED on the next call. The testee has to keep going. 120 ms after it starts, the suite opens the port and must receive a resent SYN within 1 s.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 43596)
+   124.7 ms                (port 43596 is open now)
+   254.7 ms  you sent      SYN       conn_id=e5d3f3ac</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not receive incoming bytes.</pre></div></details>
-<details><summary><span class="id">1.2.11</span><span class="status PASS">PASS</span><span>with no answer, the testee gives up after 10 s</span><span class="time">10032 ms</span></summary><div class="body"><p>The suite never answers. The testee has to give up once its 10 s connect timeout expires and exit with a nonzero status. Accepted: between 8 and 13 s.</p><p class="meta">SPEC.org section 4.2 &middot; testee role: send</p><div class="label">Log (TX = sent by the suite, RX = received from the testee)</div><pre>     0.1 ms  ..  starting testee: ./build/fp_send 127.0.0.1 48751
-     5.2 ms  RX  SYN       conn_id=9fb30a2a
-   255.7 ms  RX  SYN       conn_id=9fb30a2a
-   756.4 ms  RX  SYN       conn_id=9fb30a2a
-  1757.6 ms  RX  SYN       conn_id=9fb30a2a
-  3759.9 ms  RX  SYN       conn_id=9fb30a2a
-  7764.1 ms  RX  SYN       conn_id=9fb30a2a
- 10032.0 ms  ..  6 SYNs received, testee exited with status 1 after 10.0 s</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
+<details><summary><span class="id">1.2.15</span><span class="status PASS">PASS</span><span>with no answer, the testee gives up after 10 s</span><span class="time">10034 ms</span></summary><div class="body"><p>The suite never answers. The testee has to give up once its 10 s connect timeout expires and exit with a nonzero status. Accepted: between 8 and 13 s.</p><p class="meta">4.2 The client waits for an answer (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 49281)
+     4.9 ms  you sent      SYN       conn_id=44444ef7
+   255.4 ms  you sent      SYN       conn_id=44444ef7
+   756.1 ms  you sent      SYN       conn_id=44444ef7
+  1757.3 ms  you sent      SYN       conn_id=44444ef7
+  3759.6 ms  you sent      SYN       conn_id=44444ef7
+  7763.8 ms  you sent      SYN       conn_id=44444ef7
+ 10033.7 ms                (6 SYNs received, testee exited with status 1 after 10.0 s)</pre><div class="label">Testee stderr</div><pre>ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!
 ERROR: could not send data!

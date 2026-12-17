@@ -88,16 +88,6 @@ static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_P
   return true;
 }
 
-/* true if the packet belongs to this connection: before the handshake always,
-   after it only from the peer with its conn_id */
-static inline bool fp_conn_matches(const struct Fp_Connection *conn, const struct Fp_Packet *pkt,
-                                   const struct sockaddr_in *from)
-{
-  if (!conn->connected) return true;
-  if (pkt->conn_id != conn->conn_id) return false;
-  return fp_cmp_sockaddr_in(from, &conn->peer);
-}
-
 static inline bool fp_connect(
   struct Fp_Connection *conn,
   struct sockaddr_in *server
@@ -115,6 +105,40 @@ static inline bool fp_connect(
   }
   conn->peer = *server;
   return true;
+}
+
+static inline bool fp_send_packet(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt,
+  struct sockaddr_in client_addr
+  ) {
+
+  struct Fp_Packet syn_ack = {
+    .version = FP_VERSION,
+    .type    = FP_SYNACK,
+    .conn_id = pkt->conn_id,
+  };
+
+  uint8_t data[FP_HEADER_LEN];
+  fp_packet_write(&syn_ack, data);
+
+  if (sendto(conn->socket, data, sizeof(data), 0,
+             (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
+    perror("sendto");
+    return false;
+  }
+  return true;
+}
+
+
+/* true if the packet belongs to this connection: before the handshake always,
+   after it only from the peer with its conn_id */
+static inline bool fp_conn_matches(const struct Fp_Connection *conn, const struct Fp_Packet *pkt,
+                                   const struct sockaddr_in *from)
+{
+  if (!conn->connected) return true;
+  if (pkt->conn_id != conn->conn_id) return false;
+  return fp_cmp_sockaddr_in(from, &conn->peer);
 }
 
 static inline bool fp_recv_packet(
@@ -159,30 +183,7 @@ static inline void fp_conn_open(
   conn->peer      = client_addr;
 }
 
-static inline bool fp_send_packet(
-  struct Fp_Connection *conn,
-  struct Fp_Packet *pkt,
-  struct sockaddr_in client_addr
-  ) {
-
-  struct Fp_Packet syn_ack = {
-    .version = FP_VERSION,
-    .type    = FP_SYNACK,
-    .conn_id = pkt->conn_id,
-  };
-
-  uint8_t data[FP_HEADER_LEN];
-  fp_packet_write(&syn_ack, data);
-
-  if (sendto(conn->socket, data, sizeof(data), 0,
-             (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
-    perror("sendto");
-    return false;
-  }
-  return true;
-}
-
-static inline bool fp_listen(struct Fp_Connection *conn, int port) {
+static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
     perror("socket");
@@ -198,21 +199,35 @@ static inline bool fp_listen(struct Fp_Connection *conn, int port) {
     return false;
   }
   conn->socket = sock;
-  struct Fp_Packet pkt;
+  struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
+  /* uint32_t peer_conn_id; */
   while (1) {
-    if (!fp_recv_packet(conn, &pkt, &client_addr, -1)) continue;
+    if (!fp_recv_packet(conn, &pkt_in, &client_addr, -1)) continue;
 
-    if (pkt.type != FP_SYN) {
+    if (pkt_in.type == FP_SYN) {
+      // TODO: Add logging system
+      struct Fp_Packet pkt_out = {
+        .version  = pkt_in.version,
+        .type     = FP_SYNACK,
+        .flags    = pkt_in.flags,
+        .reserved = pkt_in.reserved,
+        .conn_id  = pkt_in.conn_id,
+        .seq      = pkt_in.seq,
+        .txn      = pkt_in.txn,
+      };
+      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+    }
+    /* } if (pkt.type == FP_) */
+    else {
       continue;
     }
 
     /* only a valid SYN opens the connection */
     if (!conn->connected) {
-      fp_conn_open(conn, &pkt, client_addr);
+      fp_conn_open(conn, &pkt_in, client_addr);
     }
 
-    if (!fp_send_packet(conn, &pkt, client_addr)) continue;
   }
 }
 

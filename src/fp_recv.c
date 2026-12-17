@@ -18,7 +18,7 @@ int main(int argc, char **argv)
   struct Fp_Connection conn = {0};
 
   // LISTEN START
-  if (!fp_listen(&conn, port)) {
+  if (!fp_recv(&conn, port)) {
     return 1;
   }
   // LISTEN END
