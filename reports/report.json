@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17 11:23:43",
+ "generated": "2026-12-17 11:42:00",
  "cases": [
   {
    "id": "2.1.1",
@@ -10,13 +10,13 @@
    "next": "",
    "should": "",
    "source": "",
-   "milliseconds": 2,
+   "milliseconds": 7,
    "log": [
-    "     0.0 ms                (starting testee: ./build/fp_recv 53037)",
-    "     1.3 ms  you received  SYN       conn_id=5eed1234",
-    "     1.5 ms  you sent      SYNACK    conn_id=5eed1234",
-    "     1.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
-    "     1.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.0 ms                (starting testee: ./build/fp_recv 53141)",
+    "     6.6 ms  you received  SYN       conn_id=5eed1234",
+    "     6.8 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     6.8 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
+    "     6.9 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -24,18 +24,18 @@
    "id": "2.1.2",
    "title": "the ACK is 36 bytes: a header and a 20-byte body",
    "role": "recv",
-   "status": "FAIL",
-   "message": "the ACK is 16 bytes long: a header with no body",
-   "next": "after the 16-byte header, an ACK carries a 20-byte body: cum, limit, txn, and ack_delay (4 bytes each), then nbits and reserved (2 bytes each), 36 bytes in all (spec 3.2)",
-   "should": "Your program should have: sent an ACK of exactly 36 bytes: the 16-byte header with the connection's conn_id and 0 in flags, reserved, seq, and txn, then the 20-byte body.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:204 in _check_ack_shape(), reached from line 257 in the case, ack_shape()",
-   "milliseconds": 7,
+   "status": "PASS",
+   "message": "",
+   "next": "",
+   "should": "",
+   "source": "",
+   "milliseconds": 6,
    "log": [
-    "     0.0 ms                (starting testee: ./build/fp_recv 36330)",
+    "     0.0 ms                (starting testee: ./build/fp_recv 55041)",
     "     6.2 ms  you received  SYN       conn_id=5eed1234",
-    "     6.3 ms  you sent      SYNACK    conn_id=5eed1234",
+    "     6.3 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
     "     6.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
-    "     6.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     6.3 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -43,18 +43,18 @@
    "id": "2.1.3",
    "title": "the ACK says cum=1 once seq 0 has arrived",
    "role": "recv",
-   "status": "FAIL",
-   "message": "the ACK is 16 bytes long: a header with no body",
-   "next": "after the 16-byte header, an ACK carries a 20-byte body: cum, limit, txn, and ack_delay (4 bytes each), then nbits and reserved (2 bytes each), 36 bytes in all (spec 3.2)",
-   "should": "Your program should have: sent an ACK of exactly 36 bytes: the 16-byte header with the connection's conn_id and 0 in flags, reserved, seq, and txn, then the 20-byte body.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:204 in _check_ack_shape(), reached from line 269 in the case, ack_cum()",
+   "status": "PASS",
+   "message": "",
+   "next": "",
+   "should": "",
+   "source": "",
    "milliseconds": 6,
    "log": [
-    "     0.0 ms                (starting testee: ./build/fp_recv 36767)",
+    "     0.0 ms                (starting testee: ./build/fp_recv 56236)",
     "     6.1 ms  you received  SYN       conn_id=5eed1234",
-    "     6.2 ms  you sent      SYNACK    conn_id=5eed1234",
+    "     6.2 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
     "     6.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
-    "     6.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     6.2 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -62,18 +62,18 @@
    "id": "2.1.4",
    "title": "the ACK's limit is past cum and its ack_delay is believable",
    "role": "recv",
-   "status": "FAIL",
-   "message": "the ACK is 16 bytes long: a header with no body",
-   "next": "after the 16-byte header, an ACK carries a 20-byte body: cum, limit, txn, and ack_delay (4 bytes each), then nbits and reserved (2 bytes each), 36 bytes in all (spec 3.2)",
-   "should": "Your program should have: sent an ACK of exactly 36 bytes: the 16-byte header with the connection's conn_id and 0 in flags, reserved, seq, and txn, then the 20-byte body.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:204 in _check_ack_shape(), reached from line 287 in the case, ack_limit_delay()",
-   "milliseconds": 6,
+   "status": "PASS",
+   "message": "",
+   "next": "",
+   "should": "",
+   "source": "",
+   "milliseconds": 7,
    "log": [
-    "     0.0 ms                (starting testee: ./build/fp_recv 52500)",
-    "     6.1 ms  you received  SYN       conn_id=5eed1234",
-    "     6.2 ms  you sent      SYNACK    conn_id=5eed1234",
-    "     6.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
-    "     6.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.0 ms                (starting testee: ./build/fp_recv 42324)",
+    "     6.6 ms  you received  SYN       conn_id=5eed1234",
+    "     6.7 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     6.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
+    "     6.7 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -81,18 +81,26 @@
    "id": "2.1.5",
    "title": "cum and txn follow along, packet by packet",
    "role": "recv",
-   "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 311 in the case, ack_follows()",
-   "milliseconds": 203,
+   "status": "PASS",
+   "message": "",
+   "next": "",
+   "should": "",
+   "source": "",
+   "milliseconds": 8,
    "log": [
-    "     0.0 ms                (starting testee: ./build/fp_recv 38907)",
-    "     1.4 ms  you received  SYN       conn_id=5eed1234",
-    "     1.4 ms  you sent      SYNACK    conn_id=5eed1234",
-    "     1.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +8 bytes",
-    "     1.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.0 ms                (starting testee: ./build/fp_recv 42890)",
+    "     7.7 ms  you received  SYN       conn_id=5eed1234",
+    "     7.8 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     7.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +8 bytes",
+    "     7.9 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "     8.0 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +8 bytes",
+    "     8.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "     8.0 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=2 +8 bytes",
+    "     8.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=3 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "     8.1 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=3 +8 bytes",
+    "     8.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=4 limit=1025 ack_txn=3 ack_delay=0us nbits=0",
+    "     8.1 ms  you received  DATA      conn_id=5eed1234 seq=4 txn=4 +8 bytes",
+    "     8.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=4 cum=5 limit=1025 ack_txn=4 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -101,17 +109,21 @@
    "title": "a duplicate is ACKed again and cum stays put",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 343 in the case, duplicate_acked()",
-   "milliseconds": 211,
+   "message": "after a second copy of seq=0, the ACK says cum=1, expected it to stay at 2",
+   "next": "cum belongs to the stream, not to the packet just received: it moves only when the packet whose seq equals cum arrives, so an old copy leaves it where it is (spec 6.1, 6.3)",
+   "should": "Your program should have: answered the late second copy of seq 0 with another ACK that still says cum=2, since seq 0 and seq 1 had both arrived, and reports txn=2.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:348 in duplicate_acked()",
+   "milliseconds": 10,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 36797)",
-    "     9.6 ms  you received  SYN       conn_id=5eed1234",
-    "     9.8 ms  you sent      SYNACK    conn_id=5eed1234",
-    "     9.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    10.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.0 ms                (starting testee: ./build/fp_recv 40203)",
+    "     8.5 ms  you received  SYN       conn_id=5eed1234",
+    "     8.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     8.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
+    "     8.8 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "     8.8 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +3 bytes",
+    "     8.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "     8.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=2 +4 bytes",
+    "     8.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=1 limit=1025 ack_txn=2 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -120,17 +132,21 @@
    "title": "the ACK reports the highest txn, not the latest",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 362 in the case, ack_highest_txn()",
-   "milliseconds": 212,
+   "message": "after a late copy with txn=1, the ACK reports txn=1, expected it to stay at 2",
+   "next": "the ACK's txn only moves up: keep the highest txn seen; a late copy with a lower txn doesn't lower it (spec 6.3)",
+   "should": "Your program should have: kept reporting txn=2, the highest txn received, after a late copy with txn=1 arrived.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:370 in ack_highest_txn()",
+   "milliseconds": 9,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 42682)",
-    "    10.3 ms  you received  SYN       conn_id=5eed1234",
-    "    10.7 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    11.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 36507)",
+    "     8.6 ms  you received  SYN       conn_id=5eed1234",
+    "     8.7 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     8.8 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
+    "     8.9 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "     9.0 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=2 +3 bytes",
+    "     9.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=2 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "     9.0 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +3 bytes",
+    "     9.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -139,17 +155,19 @@
    "title": "a packet that arrives early doesn't derail the receiver",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 384 in the case, early_packet()",
-   "milliseconds": 212,
+   "message": "after seq=2 arrived without seq=1, the ACK says cum=3, expected 1",
+   "next": "cum is the first seq still missing: seq 1 hasn't arrived, so cum stays at 1, whether seq 2 is kept or dropped (spec 6.3)",
+   "should": "Your program should have: answered seq 2, which arrived before seq 1, with an ACK that says cum=1, and moved cum past seq 1 once it arrived.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:389 in early_packet()",
+   "milliseconds": 10,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 48629)",
-    "    10.7 ms  you received  SYN       conn_id=5eed1234",
-    "    10.9 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    11.0 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    11.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 37437)",
+    "     9.5 ms  you received  SYN       conn_id=5eed1234",
+    "     9.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     9.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
+    "     9.8 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "     9.8 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=1 +3 bytes",
+    "     9.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=3 limit=1025 ack_txn=1 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -164,11 +182,10 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 408 in the case, data_size_limits()",
    "milliseconds": 211,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 38604)",
-    "    10.1 ms  you received  SYN       conn_id=5eed1234",
-    "    10.4 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1456 bytes",
-    "    10.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 57054)",
+    "     9.6 ms  you received  SYN       conn_id=5eed1234",
+    "     9.7 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "     9.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1456 bytes"
    ],
    "stderr": ""
   },
@@ -177,19 +194,17 @@
    "title": "a DATA packet with an oversized payload is ignored",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "after an ignored packet, the next proper DATA packet is handled as usual (spec 3.1)",
+   "message": "got an ACK with cum=1, but that DATA packet was larger than the protocol allows",
+   "next": "a DATA packet with more than 1456 bytes of payload is ignored: it isn't stored and doesn't move cum. To notice that a datagram is too long, read with room for more than 16 + 1456 bytes (spec 3.1)",
    "should": "Your program should have: ignored the DATA packet with 1457 bytes of payload, and then ACKed a proper seq 0.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 426 in the case, data_oversized()",
-   "milliseconds": 512,
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:96 in expect_cum_unmoved(), reached from line 424 in the case, data_oversized()",
+   "milliseconds": 311,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 33842)",
-    "    10.2 ms  you received  SYN       conn_id=5eed1234",
-    "    10.4 ms  you sent      SYNACK    conn_id=5eed1234",
+    "     0.1 ms                (starting testee: ./build/fp_recv 38446)",
+    "    10.1 ms  you received  SYN       conn_id=5eed1234",
+    "    10.4 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
     "    10.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1457 bytes",
-    "    10.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)",
-    "   310.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
-    "   311.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "    10.6 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -204,12 +219,12 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 440 in the case, data_wrong_conn_id()",
    "milliseconds": 512,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 55164)",
-    "    10.6 ms  you received  SYN       conn_id=5eed1234",
-    "    10.8 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.9 ms  you received  DATA      conn_id=0badf00d seq=0 txn=0 +9 bytes",
-    "    11.2 ms  you sent      ACK       conn_id=0badf00d seq=0 txn=1 malformed ACK body (0 bytes)",
-    "   311.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes"
+    "     0.1 ms                (starting testee: ./build/fp_recv 60150)",
+    "    10.4 ms  you received  SYN       conn_id=5eed1234",
+    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.7 ms  you received  DATA      conn_id=0badf00d seq=0 txn=0 +9 bytes",
+    "    10.8 ms  you sent      ACK       conn_id=0badf00d cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "   311.1 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes"
    ],
    "stderr": ""
   },
@@ -218,17 +233,23 @@
    "title": "after the FIN is ACKed, the receiver exits with status 0",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 468 in the case, receiver_exits()",
-   "milliseconds": 212,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 471 in the case, receiver_exits()",
+   "milliseconds": 5012,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 53350)",
+    "     0.1 ms                (starting testee: ./build/fp_recv 57893)",
     "    10.4 ms  you received  SYN       conn_id=5eed1234",
-    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234",
+    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
     "    10.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    10.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "    10.8 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    10.8 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +4 bytes",
+    "    10.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "    10.9 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=2 +6 bytes",
+    "    10.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=3 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "    11.0 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=3 flags=FIN",
+    "    11.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=4 limit=1025 ack_txn=3 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -237,17 +258,23 @@
    "title": "the payloads are on stdout, in order, and nothing else",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "a packet with the FIN flag is a DATA packet like the others: store it and ACK it, so cum moves past it (spec 9)",
-   "should": "Your program should have: ACKed the FIN packet like any DATA packet, with a cum one past the FIN's seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 481 in the case, receiver_output()",
-   "milliseconds": 212,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 482 in the case, receiver_output()",
+   "milliseconds": 5012,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 41552)",
-    "    10.5 ms  you received  SYN       conn_id=5eed1234",
-    "    10.8 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    11.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 60495)",
+    "    10.4 ms  you received  SYN       conn_id=5eed1234",
+    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
+    "    10.8 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    10.9 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +4 bytes",
+    "    10.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "    11.0 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=2 +6 bytes",
+    "    11.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=3 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "    11.2 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=3 flags=FIN",
+    "    11.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=4 limit=1025 ack_txn=3 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -256,17 +283,19 @@
    "title": "a FIN on a packet with payload ends the stream too",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "a packet with the FIN flag is a DATA packet like the others: store it and ACK it, so cum moves past it (spec 9)",
-   "should": "Your program should have: ACKed the FIN packet like any DATA packet, with a cum one past the FIN's seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 495 in the case, fin_with_payload()",
-   "milliseconds": 211,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 496 in the case, fin_with_payload()",
+   "milliseconds": 5012,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 33662)",
-    "    10.2 ms  you received  SYN       conn_id=5eed1234",
-    "    10.4 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +6 bytes",
-    "    10.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 60630)",
+    "    10.4 ms  you received  SYN       conn_id=5eed1234",
+    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +6 bytes",
+    "    10.8 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    10.9 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 flags=FIN +5 bytes",
+    "    11.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -275,17 +304,31 @@
    "title": "duplicates don't show up twice in the output",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 509 in the case, duplicates_once()",
-   "milliseconds": 212,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 514 in the case, duplicates_once()",
+   "milliseconds": 5012,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 47768)",
-    "    10.7 ms  you received  SYN       conn_id=5eed1234",
-    "    11.0 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    11.1 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
-    "    11.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 51080)",
+    "    10.5 ms  you received  SYN       conn_id=5eed1234",
+    "    10.7 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.8 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +4 bytes",
+    "    11.2 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    11.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=1 +4 bytes",
+    "    11.3 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=2 +4 bytes",
+    "    11.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=1 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "    11.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=2 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "    11.5 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=3 +4 bytes",
+    "    11.5 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=4 +6 bytes",
+    "    11.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=2 limit=1025 ack_txn=3 ack_delay=0us nbits=0",
+    "    11.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=4 cum=3 limit=1025 ack_txn=4 ack_delay=0us nbits=0",
+    "    11.6 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=5 +6 bytes",
+    "    11.7 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=6 flags=FIN",
+    "    11.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=5 cum=3 limit=1025 ack_txn=5 ack_delay=0us nbits=0",
+    "    11.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=6 cum=4 limit=1025 ack_txn=6 ack_delay=0us nbits=0",
+    "    11.8 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=7 flags=FIN",
+    "    11.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=7 cum=4 limit=1025 ack_txn=7 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -294,17 +337,19 @@
    "title": "a FIN that arrives early doesn't cut the stream short",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "cum moves up with every packet that arrives in order: once seq n has arrived, the first missing seq is n+1 (spec 6.3)",
-   "should": "Your program should have: ACKed each DATA packet that arrived in order with a cum one past its seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 532 in the case, fin_early()",
+   "message": "no ACK with cum=1 after the early FIN within 200 ms, only ACKs with cum=3 txn=1",
+   "next": "a FIN that arrives ahead of a gap is handled like any early packet: it gets an ACK, and cum stays at the first missing seq (spec 6.3, 9)",
+   "should": "Your program should have: kept running when the FIN arrived ahead of seq 1, and written both payloads once seq 1 had arrived.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:537 in fin_early()",
    "milliseconds": 212,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 41422)",
-    "    10.1 ms  you received  SYN       conn_id=5eed1234",
-    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +6 bytes",
-    "    11.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 40636)",
+    "    10.3 ms  you received  SYN       conn_id=5eed1234",
+    "    10.5 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +6 bytes",
+    "    10.7 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    10.8 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=1 flags=FIN",
+    "    10.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=3 limit=1025 ack_txn=1 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -313,19 +358,23 @@
    "title": "ignored packets leave nothing in the output",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "a packet with the FIN flag is a DATA packet like the others: store it and ACK it, so cum moves past it (spec 9)",
-   "should": "Your program should have: ACKed the FIN packet like any DATA packet, with a cum one past the FIN's seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 562 in the case, ignored_not_output()",
-   "milliseconds": 312,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 563 in the case, ignored_not_output()",
+   "milliseconds": 5112,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 39912)",
-    "    10.3 ms  you received  SYN       conn_id=5eed1234",
-    "    10.6 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.7 ms  you received  DATA      conn_id=0badf00d seq=0 txn=0 +16 bytes",
-    "    10.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1457 bytes",
-    "    10.8 ms  you sent      ACK       conn_id=0badf00d seq=0 txn=1 malformed ACK body (0 bytes)",
-    "   110.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes"
+    "     0.1 ms                (starting testee: ./build/fp_recv 53020)",
+    "     9.9 ms  you received  SYN       conn_id=5eed1234",
+    "    10.1 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    10.2 ms  you received  DATA      conn_id=0badf00d seq=0 txn=0 +16 bytes",
+    "    10.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1457 bytes",
+    "    10.3 ms  you sent      ACK       conn_id=0badf00d cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    10.3 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "   110.5 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +5 bytes",
+    "   110.9 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "   110.9 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 flags=FIN",
+    "   111.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -334,17 +383,23 @@
    "title": "binary data comes through untouched",
    "role": "recv",
    "status": "FAIL",
-   "message": "no ACK with cum=1 for DATA seq=0 within 200 ms, and no ACK at all",
-   "next": "a packet with the FIN flag is a DATA packet like the others: store it and ACK it, so cum moves past it (spec 9)",
-   "should": "Your program should have: ACKed the FIN packet like any DATA packet, with a cum one past the FIN's seq.",
-   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:88 in deliver(), reached from line 579 in the case, binary_output()",
-   "milliseconds": 211,
+   "message": "the testee is still running 5 s after its stream was complete and ACKed",
+   "next": "once everything up to and including the FIN has arrived and been ACKed, the stream is over: exit with status 0; lingering briefly to answer a resent FIN is fine (spec 9)",
+   "should": "Your program should have: exited with status 0 within 5 s once the whole stream was ACKed.",
+   "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:116 in expect_exit(), reached from line 580 in the case, binary_output()",
+   "milliseconds": 5013,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_recv 52765)",
-    "    10.0 ms  you received  SYN       conn_id=5eed1234",
-    "    10.4 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    10.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1456 bytes",
-    "    10.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)"
+    "     0.1 ms                (starting testee: ./build/fp_recv 44307)",
+    "    10.7 ms  you received  SYN       conn_id=5eed1234",
+    "    11.0 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    11.1 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1456 bytes",
+    "    11.3 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0",
+    "    11.3 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1",
+    "    11.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0",
+    "    11.5 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=2 +260 bytes",
+    "    11.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=3 limit=1025 ack_txn=2 ack_delay=0us nbits=0",
+    "    11.6 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=3 flags=FIN",
+    "    11.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=4 limit=1025 ack_txn=3 ack_delay=0us nbits=0"
    ],
    "stderr": ""
   },
@@ -359,9 +414,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 731 in the case, first_data_packet()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 56077)",
-    "     5.1 ms  you sent      SYN       conn_id=4575801f",
-    "     5.2 ms  you received  SYNACK    conn_id=4575801f"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 41634)",
+    "     4.9 ms  you sent      SYN       conn_id=a0e9eb8e",
+    "     5.0 ms  you received  SYNACK    conn_id=a0e9eb8e"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -376,9 +431,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 751 in the case, fin_only()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 57665)",
-    "     5.2 ms  you sent      SYN       conn_id=76dd6562",
-    "     5.3 ms  you received  SYNACK    conn_id=76dd6562"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 35282)",
+    "     5.3 ms  you sent      SYN       conn_id=7cce3069",
+    "     5.4 ms  you received  SYNACK    conn_id=7cce3069"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -393,9 +448,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 776 in the case, next_packet()",
    "milliseconds": 1006,
    "log": [
-    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 41930)",
-    "     5.4 ms  you sent      SYN       conn_id=ca2b648d",
-    "     5.5 ms  you received  SYNACK    conn_id=ca2b648d"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 39666)",
+    "     5.2 ms  you sent      SYN       conn_id=f5e9ebc8",
+    "     5.3 ms  you received  SYNACK    conn_id=f5e9ebc8"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -410,9 +465,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 809 in the case, short_stream()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 46743)",
-    "     5.0 ms  you sent      SYN       conn_id=84a4c378",
-    "     5.1 ms  you received  SYNACK    conn_id=84a4c378"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 36355)",
+    "     5.2 ms  you sent      SYN       conn_id=3c951093",
+    "     5.3 ms  you received  SYNACK    conn_id=3c951093"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -425,11 +480,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 821 in the case, fin_sent()",
-   "milliseconds": 5008,
+   "milliseconds": 5007,
    "log": [
-    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 40377)",
-    "     6.3 ms  you sent      SYN       conn_id=1f87fc4c",
-    "     6.4 ms  you received  SYNACK    conn_id=1f87fc4c"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 42749)",
+    "     5.3 ms  you sent      SYN       conn_id=b7ee31e6",
+    "     5.5 ms  you received  SYNACK    conn_id=b7ee31e6"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -442,11 +497,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 836 in the case, stream_arrives()",
-   "milliseconds": 5005,
+   "milliseconds": 5007,
    "log": [
-    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 52407)",
-    "     4.2 ms  you sent      SYN       conn_id=3428c555",
-    "     4.2 ms  you received  SYNACK    conn_id=3428c555"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 53392)",
+    "     5.4 ms  you sent      SYN       conn_id=a5be0e1d",
+    "     5.5 ms  you received  SYNACK    conn_id=a5be0e1d"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -459,11 +514,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 846 in the case, payload_size()",
-   "milliseconds": 5004,
+   "milliseconds": 5006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 44912)",
-    "     3.1 ms  you sent      SYN       conn_id=732178ff",
-    "     3.2 ms  you received  SYNACK    conn_id=732178ff"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 39887)",
+    "     5.0 ms  you sent      SYN       conn_id=72578134",
+    "     5.1 ms  you received  SYNACK    conn_id=72578134"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -476,11 +531,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 861 in the case, seq_and_txn()",
-   "milliseconds": 5005,
+   "milliseconds": 5006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 59080)",
-    "     3.7 ms  you sent      SYN       conn_id=bad76cf1",
-    "     3.8 ms  you received  SYNACK    conn_id=bad76cf1"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 56480)",
+    "     5.2 ms  you sent      SYN       conn_id=d9d07e03",
+    "     5.3 ms  you received  SYNACK    conn_id=d9d07e03"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -493,11 +548,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 878 in the case, sender_exits()",
-   "milliseconds": 5006,
+   "milliseconds": 5007,
    "log": [
-    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 38297)",
-    "     5.3 ms  you sent      SYN       conn_id=3c559fec",
-    "     5.4 ms  you received  SYNACK    conn_id=3c559fec"
+    "     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 48666)",
+    "     5.3 ms  you sent      SYN       conn_id=bda46ab3",
+    "     5.4 ms  you received  SYNACK    conn_id=bda46ab3"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -510,11 +565,11 @@
    "next": "when stdin is at its end, send a DATA packet with the FIN flag on the next seq, so the receiver knows the stream is over (spec 9)",
    "should": "Your program should have: kept running while its FIN had no ACK.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:891 in sender_waits_for_fin_ack()",
-   "milliseconds": 55,
+   "milliseconds": 56,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 44947)",
-    "     4.0 ms  you sent      SYN       conn_id=6da574f3",
-    "     4.0 ms  you received  SYNACK    conn_id=6da574f3"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 53044)",
+    "     5.1 ms  you sent      SYN       conn_id=c17171a7",
+    "     5.2 ms  you received  SYNACK    conn_id=c17171a7"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -529,9 +584,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 935 in the case, data_resent()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 55458)",
-    "     5.2 ms  you sent      SYN       conn_id=bc56a8f2",
-    "     5.3 ms  you received  SYNACK    conn_id=bc56a8f2"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 48129)",
+    "     5.0 ms  you sent      SYN       conn_id=cb10a092",
+    "     5.1 ms  you received  SYNACK    conn_id=cb10a092"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -544,11 +599,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: kept running after the handshake and sent its first DATA packet.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 945 in the case, resend_not_too_soon()",
-   "milliseconds": 1007,
+   "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 47675)",
-    "     5.9 ms  you sent      SYN       conn_id=3e8d8db0",
-    "     6.0 ms  you received  SYNACK    conn_id=3e8d8db0"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 36945)",
+    "     5.1 ms  you sent      SYN       conn_id=1d2f062f",
+    "     5.2 ms  you received  SYNACK    conn_id=1d2f062f"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -563,9 +618,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 958 in the case, resend_new_txn()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 59732)",
-    "     5.1 ms  you sent      SYN       conn_id=da2390ef",
-    "     5.2 ms  you received  SYNACK    conn_id=da2390ef"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 38110)",
+    "     5.1 ms  you sent      SYN       conn_id=1d4239fc",
+    "     5.1 ms  you received  SYNACK    conn_id=1d4239fc"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -578,11 +633,11 @@
    "next": "after the handshake, read stdin and send its first bytes in a DATA packet with seq 0 and txn 0 (spec 3.1, 5)",
    "should": "Your program should have: sent its first DATA packet within 1 s of the handshake.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 988 in the case, resent_until_acked()",
-   "milliseconds": 3058,
+   "milliseconds": 3060,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 42682)",
-    "     4.7 ms  you sent      SYN       conn_id=e1512591",
-    "     4.8 ms  you received  SYNACK    conn_id=e1512591"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 53025)",
+    "     6.3 ms  you sent      SYN       conn_id=8fda4a8f",
+    "     6.4 ms  you received  SYNACK    conn_id=8fda4a8f"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -597,9 +652,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:613 in first_data(), reached from line 1003 in the case, stale_ack()",
    "milliseconds": 1006,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 57871)",
-    "     5.3 ms  you sent      SYN       conn_id=70670d30",
-    "     5.4 ms  you received  SYNACK    conn_id=70670d30"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 47890)",
+    "     5.1 ms  you sent      SYN       conn_id=88797c17",
+    "     5.2 ms  you received  SYNACK    conn_id=88797c17"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -614,9 +669,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 1032 in the case, fin_resent()",
    "milliseconds": 3059,
    "log": [
-    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 45533)",
-    "     5.2 ms  you sent      SYN       conn_id=67e6fe93",
-    "     5.3 ms  you received  SYNACK    conn_id=67e6fe93"
+    "     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 44489)",
+    "     5.2 ms  you sent      SYN       conn_id=dd13ad04",
+    "     5.3 ms  you received  SYNACK    conn_id=dd13ad04"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -629,31 +684,21 @@
    "next": "every DATA packet gets an ACK: duplicates, packets ahead of a gap, and the FIN too; cum is the first seq still missing (spec 6.1 to 6.3)",
    "should": "Your program should have: ACKed every packet, written the 100 KiB to stdout exactly once and in order, and exited with status 0.",
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:1075 in bad_link_receive()",
-   "milliseconds": 1015,
+   "milliseconds": 1014,
    "log": [
-    "     0.4 ms                (starting testee: ./build/fp_recv 50904)",
-    "    10.8 ms  you received  SYN       conn_id=5eed1234",
-    "    11.2 ms  you sent      SYNACK    conn_id=5eed1234",
-    "    11.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1200 bytes",
-    "    11.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 malformed ACK body (0 bytes)",
-    "   111.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=1 +1200 bytes",
-    "   112.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 malformed ACK body (0 bytes)",
-    "   212.0 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=2 +1200 bytes",
-    "   212.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 malformed ACK body (0 bytes)",
-    "   312.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=3 +1200 bytes",
-    "   312.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=4 malformed ACK body (0 bytes)",
-    "   412.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=4 +1200 bytes",
-    "   413.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=5 malformed ACK body (0 bytes)",
-    "   513.0 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=5 +1200 bytes",
-    "   513.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=6 malformed ACK body (0 bytes)",
-    "   613.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=6 +1200 bytes",
-    "   613.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=7 malformed ACK body (0 bytes)",
-    "   713.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=7 +1200 bytes",
-    "   713.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=8 malformed ACK body (0 bytes)",
-    "   813.9 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=8 +1200 bytes",
-    "   814.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=9 malformed ACK body (0 bytes)",
-    "   914.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=9 +1200 bytes",
-    "   914.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=10 malformed ACK body (0 bytes)"
+    "     0.5 ms                (starting testee: ./build/fp_recv 47569)",
+    "    10.7 ms  you received  SYN       conn_id=5eed1234",
+    "    11.0 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes",
+    "    11.1 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1200 bytes",
+    "   111.3 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=1 +1200 bytes",
+    "   211.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=2 +1200 bytes",
+    "   311.8 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=3 +1200 bytes",
+    "   412.1 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=4 +1200 bytes",
+    "   512.4 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=5 +1200 bytes",
+    "   612.7 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=6 +1200 bytes",
+    "   713.0 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=7 +1200 bytes",
+    "   813.2 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=8 +1200 bytes",
+    "   913.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=9 +1200 bytes"
    ],
    "stderr": ""
   },
@@ -668,9 +713,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 1100 in the case, lossy_data()",
    "milliseconds": 5010,
    "log": [
-    "     0.3 ms                (starting testee: ./build/fp_send 127.0.0.1 51219)",
-    "     5.7 ms  you sent      SYN       conn_id=8772887b",
-    "     5.8 ms  you received  SYNACK    conn_id=8772887b"
+    "     0.3 ms                (starting testee: ./build/fp_send 127.0.0.1 57779)",
+    "     6.0 ms  you sent      SYN       conn_id=f49425c6",
+    "     6.1 ms  you received  SYNACK    conn_id=f49425c6"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -685,9 +730,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 1125 in the case, lossy_acks()",
    "milliseconds": 5010,
    "log": [
-    "     0.4 ms                (starting testee: ./build/fp_send 127.0.0.1 51443)",
-    "     6.1 ms  you sent      SYN       conn_id=a2c55ea9",
-    "     6.2 ms  you received  SYNACK    conn_id=a2c55ea9"
+    "     0.3 ms                (starting testee: ./build/fp_send 127.0.0.1 48327)",
+    "     5.7 ms  you sent      SYN       conn_id=6ff64292",
+    "     5.8 ms  you received  SYNACK    conn_id=6ff64292"
    ],
    "stderr": "ERROR: could not send data!"
   },
@@ -702,9 +747,9 @@
    "source": "~/farpipe-testsuite/fptest/cases/s2_stop_and_wait.py:706 in get_stream(), reached from line 1154 in the case, noisy_acks()",
    "milliseconds": 5010,
    "log": [
-    "     0.3 ms                (starting testee: ./build/fp_send 127.0.0.1 60155)",
-    "     5.6 ms  you sent      SYN       conn_id=3c56cdc3",
-    "     5.7 ms  you received  SYNACK    conn_id=3c56cdc3"
+    "     0.4 ms                (starting testee: ./build/fp_send 127.0.0.1 47681)",
+    "     5.3 ms  you sent      SYN       conn_id=f0e31eff",
+    "     5.4 ms  you received  SYNACK    conn_id=f0e31eff"
    ],
    "stderr": "ERROR: could not send data!"
   }
