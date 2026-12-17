@@ -8,6 +8,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <poll.h>
+#include <time.h>
 
 #define FP_VERSION    1
 #define FP_SYN        1
@@ -26,6 +27,11 @@ struct Fp_Packet
   uint32_t conn_id;
   uint32_t seq;
   uint32_t txn;
+  uint32_t cum;
+  uint32_t limit;
+  uint32_t ack_txn;
+  uint32_t ack_delay;
+  uint8_t nbits;
 };
 
 struct Fp_Connection
@@ -35,6 +41,13 @@ struct Fp_Connection
   struct sockaddr_in peer;
   int socket;
 };
+
+static inline int64_t fp_now_ms(void)
+{
+  struct timespec ts;
+  timespec_get(&ts, TIME_UTC);
+  return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
 
 static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b)
 {
@@ -66,9 +79,16 @@ static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
   data[1] = pkt->type;
   data[2] = pkt->flags;
   data[3] = pkt->reserved;
+  // NOTE: this is for nbits, change later!!
+  data[32] = 0;
+  data[33] = 0;
   fp_put32(data + 4, pkt->conn_id);
   fp_put32(data + 8, pkt->seq);
   fp_put32(data + 12, pkt->txn);
+  fp_put32(data + 16, pkt->cum);
+  fp_put32(data + 20, pkt->limit);
+  fp_put32(data + 24, pkt->ack_txn);
+  fp_put32(data + 28, pkt->ack_delay);
 }
 
 /* 16 header bytes of the datagram -> struct Fp_Packet; false if too short or wrong version */
@@ -113,14 +133,8 @@ static inline bool fp_send_packet(
   struct sockaddr_in client_addr
   ) {
 
-  struct Fp_Packet syn_ack = {
-    .version = FP_VERSION,
-    .type    = FP_SYNACK,
-    .conn_id = pkt->conn_id,
-  };
-
-  uint8_t data[FP_HEADER_LEN];
-  fp_packet_write(&syn_ack, data);
+  uint8_t data[36];
+  fp_packet_write(pkt, data);
 
   if (sendto(conn->socket, data, sizeof(data), 0,
              (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
@@ -142,6 +156,7 @@ static inline bool fp_conn_matches(const struct Fp_Connection *conn, const struc
 }
 
 static inline bool fp_recv_packet(
+  uint8_t *buffer,
   struct Fp_Connection *conn,
   struct Fp_Packet *pkt,
   struct sockaddr_in *from,
@@ -153,17 +168,17 @@ static inline bool fp_recv_packet(
     return false;
   }
 
-  uint8_t message[FP_MAX_LINE];
+  /* uint8_t buffer[FP_MAX_LINE]; */
   socklen_t addressLength = sizeof(*from);
 
-  ssize_t bytes = recvfrom(conn->socket, message, sizeof(message), 0,
+  ssize_t bytes = recvfrom(conn->socket, buffer, FP_MAX_LINE, 0,
                            (struct sockaddr*)from, &addressLength);
   if (bytes < 0) {
     fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
     return false;
   }
 
-  if (!fp_packet_read(message, (size_t)bytes, pkt)) {
+  if (!fp_packet_read(buffer, (size_t)bytes, pkt)) {
     return false;
   }
   if (!fp_conn_matches(conn, pkt, from)) {
@@ -201,24 +216,38 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   conn->socket = sock;
   struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
-  /* uint32_t peer_conn_id; */
   while (1) {
-    if (!fp_recv_packet(conn, &pkt_in, &client_addr, -1)) continue;
+    uint8_t buffer[FP_HEADER_LEN];
+    if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
 
     if (pkt_in.type == FP_SYN) {
       // TODO: Add logging system
       struct Fp_Packet pkt_out = {
-        .version  = pkt_in.version,
-        .type     = FP_SYNACK,
-        .flags    = pkt_in.flags,
-        .reserved = pkt_in.reserved,
-        .conn_id  = pkt_in.conn_id,
-        .seq      = pkt_in.seq,
-        .txn      = pkt_in.txn,
+        .version   = pkt_in.version,
+        .type      = FP_SYNACK,
+        .flags     = pkt_in.flags,
+        .reserved  = pkt_in.reserved,
+        .conn_id   = pkt_in.conn_id,
+        .seq       = pkt_in.seq,
+        .txn       = pkt_in.txn,
+        .ack_delay = 0,
+        .nbits     = 0,
+      };
+      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+    } if (pkt_in.type == FP_DATA) {
+      struct Fp_Packet pkt_out = {
+        .conn_id   = pkt_in.conn_id,
+        .version   = FP_VERSION,
+        .type      = FP_ACK,
+        .cum       = pkt_in.seq+1,
+        .txn       = pkt_in.txn,
+        .limit     = 1025,
+        .ack_delay = 0,
+        .ack_txn   = pkt_in.txn,
+        .nbits     = 0,
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
     }
-    /* } if (pkt.type == FP_) */
     else {
       continue;
     }

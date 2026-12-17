@@ -5,7 +5,6 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <time.h>
 #include <sys/random.h>
 #include <errno.h>
 
@@ -14,13 +13,6 @@
 #define SYN_RETRY_FIRST_MS 250
 #define SYN_RETRY_MAX_MS   8000
 #define CONNECT_TIMEOUT_MS 10000
-
-static int64_t now_ms(void)
-{
-  struct timespec ts;
-  timespec_get(&ts, TIME_UTC);
-  return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
 
 int main(int argc, char **argv)
 {
@@ -60,13 +52,12 @@ int main(int argc, char **argv)
   uint8_t syn_data[FP_HEADER_LEN];
   fp_packet_write(&syn, syn_data);
 
-  int64_t start = now_ms();
+  int64_t start = fp_now_ms();
   int64_t retry_in = SYN_RETRY_FIRST_MS;
   int64_t next_syn = start;
-  /* uint8_t message[MAXLINE]; */
 
   while (!conn.connected) {
-    int64_t now = now_ms();
+    int64_t now = fp_now_ms();
 
     if (now - start >= CONNECT_TIMEOUT_MS) {
       fprintf(stderr, "ERROR: no response from server!\n");
@@ -87,7 +78,8 @@ int main(int argc, char **argv)
     int64_t wake = next_syn < start + CONNECT_TIMEOUT_MS ? next_syn : start + CONNECT_TIMEOUT_MS;
     struct Fp_Packet pkt;
     struct sockaddr_in from;
-    if (fp_recv_packet(&conn, &pkt, &from, (int)(wake - now))
+    uint8_t buffer;
+    if (fp_recv_packet(&buffer, &conn, &pkt, &from, (int)(wake - now))
         && pkt.conn_id == conn.conn_id
         && (pkt.type == FP_SYNACK || pkt.type == FP_ACK)) {
       conn.connected = true;

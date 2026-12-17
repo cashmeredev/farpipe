@@ -11,5 +11,8 @@ build:
 test *cases: build
     {{FPT}} run {{cases}}
 
+next *case: build
+    {{FPT}} next {{case}}
+
 clean:
     rm -rf build reports
