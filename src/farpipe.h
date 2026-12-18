@@ -209,17 +209,19 @@ static inline void fp_conn_open(
   conn->peer      = client_addr;
 }
 
-static inline void fp_conn_update(
+static inline bool fp_conn_update(
   struct Fp_Connection *conn,
   struct Fp_Packet *pkt
   )
 {
-  if (conn->cum == pkt->seq) {
-    conn->cum = pkt->seq+1;
-  }
   if (pkt->txn > conn->max_txn) {
     conn->max_txn = pkt->txn;
   }
+  if (conn->cum == pkt->seq) {
+    conn->cum = pkt->seq+1;
+    return true;
+  }
+  return false;
 }
 
 static inline bool fp_recv_syn(
@@ -228,20 +230,20 @@ static inline bool fp_recv_syn(
   struct sockaddr_in client_addr
   )
 {
-       struct Fp_Packet pkt_out = {
-        .version   = pkt.version,
-        .type      = FP_SYNACK,
-        .flags     = pkt.flags,
-        .reserved  = pkt.reserved,
-        .conn_id   = pkt.conn_id,
-        .seq       = pkt.seq,
-        .txn       = pkt.txn,
-        .ack_delay = 0,
-        .nbits     = 0,
-      };
-      if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
-      fp_conn_open(conn, &pkt, client_addr);
-      return true;
+  struct Fp_Packet pkt_out = {
+    .version   = pkt.version,
+    .type      = FP_SYNACK,
+       .flags     = pkt.flags,
+       .reserved  = pkt.reserved,
+       .conn_id   = pkt.conn_id,
+       .seq       = pkt.seq,
+       .txn       = pkt.txn,
+       .ack_delay = 0,
+       .nbits     = 0,
+  };
+  if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
+  fp_conn_open(conn, &pkt, client_addr);
+  return true;
 }
 
 static inline bool fp_recv_data(
@@ -251,7 +253,7 @@ static inline bool fp_recv_data(
   )
 {
   if (conn->conn_id != pkt.conn_id) return false;
-  fp_conn_update(conn, &pkt);
+  bool write_buf = fp_conn_update(conn, &pkt);
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
@@ -263,7 +265,7 @@ static inline bool fp_recv_data(
     .ack_txn   = conn->max_txn,
     .nbits     = 0,
   };
-  fwrite(pkt.payload, 1, pkt.payload_len, stdout);
+  if (write_buf) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
 }
