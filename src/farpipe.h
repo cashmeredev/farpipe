@@ -34,6 +34,8 @@ struct Fp_Packet
   uint32_t ack_txn;
   uint32_t ack_delay;
   uint8_t nbits;
+  const uint8_t *payload;
+  size_t payload_len;
 };
 
 struct Fp_Connection
@@ -100,13 +102,15 @@ static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_P
 {
   if (len < FP_HEADER_LEN) return false;
 
-  pkt->version  = buffer[0];
-  pkt->type     = buffer[1];
-  pkt->flags    = buffer[2];
-  pkt->reserved = buffer[3];
-  pkt->conn_id  = fp_get32(buffer + 4);
-  pkt->seq      = fp_get32(buffer + 8);
-  pkt->txn      = fp_get32(buffer + 12);
+  pkt->version      = buffer[0];
+  pkt->type         = buffer[1];
+  pkt->flags        = buffer[2];
+  pkt->reserved     = buffer[3];
+  pkt->conn_id      = fp_get32(buffer + 4);
+  pkt->seq          = fp_get32(buffer + 8);
+  pkt->txn          = fp_get32(buffer + 12);
+  pkt->payload      = buffer + FP_HEADER_LEN;
+  pkt->payload_len  = len - FP_HEADER_LEN;
 
   if (pkt->version != FP_VERSION) return false;
   return true;
