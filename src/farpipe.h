@@ -40,6 +40,8 @@ struct Fp_Connection
   uint32_t conn_id;
   struct sockaddr_in peer;
   int socket;
+  uint32_t cum;
+  uint32_t max_txn;
 };
 
 static inline int64_t fp_now_ms(void)
@@ -198,6 +200,19 @@ static inline void fp_conn_open(
   conn->peer      = client_addr;
 }
 
+static inline void fp_conn_update(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt
+  )
+{
+  if (conn->cum == pkt->seq) {
+    conn->cum = pkt->seq+1;
+  }
+  if (pkt->txn > conn->max_txn) {
+    conn->max_txn = pkt->txn;
+  }
+}
+
 static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
@@ -216,7 +231,6 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   conn->socket = sock;
   struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
-  uint32_t temp_seq = 0;
   while (1) {
     uint8_t buffer[FP_HEADER_LEN];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
@@ -236,18 +250,16 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
     } if (pkt_in.type == FP_DATA) {
-      if (temp_seq == pkt_in.seq) {
-        temp_seq = pkt_in.seq+1;
-      }
+      fp_conn_update(conn, &pkt_in);
       struct Fp_Packet pkt_out = {
         .conn_id   = pkt_in.conn_id,
         .version   = FP_VERSION,
         .type      = FP_ACK,
-        .cum       = temp_seq,
+        .cum       = conn->cum,
         .txn       = pkt_in.txn,
         .limit     = 1025,
         .ack_delay = 0,
-        .ack_txn   = pkt_in.txn,
+        .ack_txn   = conn->max_txn,
         .nbits     = 0,
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
