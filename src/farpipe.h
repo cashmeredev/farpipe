@@ -238,7 +238,6 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   while (1) {
     uint8_t buffer[FP_MAX_LINE];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
-
     if (pkt_in.type == FP_SYN) {
       // TODO: Add logging system
       struct Fp_Packet pkt_out = {
@@ -253,7 +252,10 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
         .nbits     = 0,
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
-    } if (pkt_in.type == FP_DATA) {
+      fp_conn_open(conn, &pkt_in, client_addr);
+    }
+    if (pkt_in.type == FP_DATA) {
+      if (conn->conn_id != pkt_in.conn_id) continue;
       fp_conn_update(conn, &pkt_in);
       struct Fp_Packet pkt_out = {
         .conn_id   = pkt_in.conn_id,
@@ -271,12 +273,6 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
     else {
       continue;
     }
-
-    /* only a valid SYN opens the connection */
-    if (!conn->connected) {
-      fp_conn_open(conn, &pkt_in, client_addr);
-    }
-
   }
 }
 
