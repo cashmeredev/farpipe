@@ -259,7 +259,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
       fp_conn_open(conn, &pkt_in, client_addr);
     }
-    if (pkt_in.type == FP_DATA) {
+    if (pkt_in.type == FP_DATA && !(pkt_in.flags & FP_FIN)) {
       if (conn->conn_id != pkt_in.conn_id) continue;
       fp_conn_update(conn, &pkt_in);
       struct Fp_Packet pkt_out = {
