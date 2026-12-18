@@ -46,6 +46,7 @@ struct Fp_Connection
   int socket;
   uint32_t cum;
   uint32_t max_txn;
+  uint32_t fin_done;
 };
 
 static inline int64_t fp_now_ms(void)
@@ -233,13 +234,13 @@ static inline bool fp_recv_syn(
   struct Fp_Packet pkt_out = {
     .version   = pkt.version,
     .type      = FP_SYNACK,
-       .flags     = pkt.flags,
-       .reserved  = pkt.reserved,
-       .conn_id   = pkt.conn_id,
-       .seq       = pkt.seq,
-       .txn       = pkt.txn,
-       .ack_delay = 0,
-       .nbits     = 0,
+    .flags     = pkt.flags,
+    .reserved  = pkt.reserved,
+    .conn_id   = pkt.conn_id,
+    .seq       = pkt.seq,
+    .txn       = pkt.txn,
+    .ack_delay = 0,
+    .nbits     = 0,
   };
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   fp_conn_open(conn, &pkt, client_addr);
@@ -253,7 +254,10 @@ static inline bool fp_recv_data(
   )
 {
   if (conn->conn_id != pkt.conn_id) return false;
-  bool write_buf = fp_conn_update(conn, &pkt);
+  bool update = fp_conn_update(conn, &pkt);
+  if (update && (pkt.flags & FP_FIN)) {
+    conn->fin_done = true;
+  }
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
@@ -265,7 +269,7 @@ static inline bool fp_recv_data(
     .ack_txn   = conn->max_txn,
     .nbits     = 0,
   };
-  if (write_buf) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
+  if (update) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
 }
@@ -300,7 +304,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
     }
     if (pkt_in.flags & FP_FIN) {
       if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
-      return true;
+      if (conn->fin_done) return true;
     }
     else {
       continue;
