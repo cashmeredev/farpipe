@@ -232,7 +232,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
   while (1) {
-    uint8_t buffer[FP_HEADER_LEN];
+    uint8_t buffer[FP_MAX_LINE];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
 
     if (pkt_in.type == FP_SYN) {
