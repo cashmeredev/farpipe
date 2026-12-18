@@ -273,6 +273,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
         .ack_txn   = conn->max_txn,
         .nbits     = 0,
       };
+      fwrite(pkt_in.payload, 1, pkt_in.payload_len, stdout);
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
     }
     if (pkt_in.flags & FP_FIN) {
@@ -289,6 +290,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
         .ack_txn   = conn->max_txn,
         .nbits     = 0,
       };
+      fwrite(pkt_in.payload, 1, pkt_in.payload_len, stdout);
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
       return true;
     }
