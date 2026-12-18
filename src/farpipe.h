@@ -15,6 +15,7 @@
 #define FP_SYNACK     2
 #define FP_DATA       3
 #define FP_ACK        4
+#define FP_FIN        1
 #define FP_HEADER_LEN 16
 #define FP_MAX_LINE   65507
 #define FP_MAX_PAYLOAD 1456
@@ -269,6 +270,23 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
         .nbits     = 0,
       };
       if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+    }
+    if (pkt_in.flags & FP_FIN) {
+      if (conn->conn_id != pkt_in.conn_id) continue;
+      fp_conn_update(conn, &pkt_in);
+      struct Fp_Packet pkt_out = {
+        .conn_id   = pkt_in.conn_id,
+        .version   = FP_VERSION,
+        .type      = FP_ACK,
+        .cum       = conn->cum,
+        .txn       = pkt_in.txn,
+        .limit     = 1025,
+        .ack_delay = 0,
+        .ack_txn   = conn->max_txn,
+        .nbits     = 0,
+      };
+      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+      return true;
     }
     else {
       continue;
