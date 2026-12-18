@@ -17,6 +17,7 @@
 #define FP_ACK        4
 #define FP_HEADER_LEN 16
 #define FP_MAX_LINE   65507
+#define FP_MAX_PAYLOAD 1456
 
 struct Fp_Packet
 {
@@ -177,6 +178,9 @@ static inline bool fp_recv_packet(
                            (struct sockaddr*)from, &addressLength);
   if (bytes < 0) {
     fprintf(stderr, "ERROR: could not receive incoming bytes.\n");
+    return false;
+  }
+  if (bytes > FP_MAX_PAYLOAD + FP_HEADER_LEN) {
     return false;
   }
 
