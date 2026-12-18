@@ -222,6 +222,52 @@ static inline void fp_conn_update(
   }
 }
 
+static inline bool fp_recv_syn(
+  struct Fp_Connection *conn,
+  struct Fp_Packet pkt,
+  struct sockaddr_in client_addr
+  )
+{
+       struct Fp_Packet pkt_out = {
+        .version   = pkt.version,
+        .type      = FP_SYNACK,
+        .flags     = pkt.flags,
+        .reserved  = pkt.reserved,
+        .conn_id   = pkt.conn_id,
+        .seq       = pkt.seq,
+        .txn       = pkt.txn,
+        .ack_delay = 0,
+        .nbits     = 0,
+      };
+      if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
+      fp_conn_open(conn, &pkt, client_addr);
+      return true;
+}
+
+static inline bool fp_recv_data(
+  struct Fp_Connection *conn,
+  struct Fp_Packet pkt,
+  struct sockaddr_in client_addr
+  )
+{
+  if (conn->conn_id != pkt.conn_id) return false;
+  fp_conn_update(conn, &pkt);
+  struct Fp_Packet pkt_out = {
+    .conn_id   = pkt.conn_id,
+    .version   = FP_VERSION,
+    .type      = FP_ACK,
+    .cum       = conn->cum,
+    .txn       = pkt.txn,
+    .limit     = 1025,
+    .ack_delay = 0,
+    .ack_txn   = conn->max_txn,
+    .nbits     = 0,
+  };
+  fwrite(pkt.payload, 1, pkt.payload_len, stdout);
+  if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
+  return true;
+}
+
 static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
@@ -245,53 +291,13 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
     if (pkt_in.type == FP_SYN) {
       // TODO: Add logging system
-      struct Fp_Packet pkt_out = {
-        .version   = pkt_in.version,
-        .type      = FP_SYNACK,
-        .flags     = pkt_in.flags,
-        .reserved  = pkt_in.reserved,
-        .conn_id   = pkt_in.conn_id,
-        .seq       = pkt_in.seq,
-        .txn       = pkt_in.txn,
-        .ack_delay = 0,
-        .nbits     = 0,
-      };
-      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
-      fp_conn_open(conn, &pkt_in, client_addr);
+      if (!fp_recv_syn(conn, pkt_in, client_addr)) continue;
     }
     if (pkt_in.type == FP_DATA && !(pkt_in.flags & FP_FIN)) {
-      if (conn->conn_id != pkt_in.conn_id) continue;
-      fp_conn_update(conn, &pkt_in);
-      struct Fp_Packet pkt_out = {
-        .conn_id   = pkt_in.conn_id,
-        .version   = FP_VERSION,
-        .type      = FP_ACK,
-        .cum       = conn->cum,
-        .txn       = pkt_in.txn,
-        .limit     = 1025,
-        .ack_delay = 0,
-        .ack_txn   = conn->max_txn,
-        .nbits     = 0,
-      };
-      fwrite(pkt_in.payload, 1, pkt_in.payload_len, stdout);
-      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+      if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
     }
     if (pkt_in.flags & FP_FIN) {
-      if (conn->conn_id != pkt_in.conn_id) continue;
-      fp_conn_update(conn, &pkt_in);
-      struct Fp_Packet pkt_out = {
-        .conn_id   = pkt_in.conn_id,
-        .version   = FP_VERSION,
-        .type      = FP_ACK,
-        .cum       = conn->cum,
-        .txn       = pkt_in.txn,
-        .limit     = 1025,
-        .ack_delay = 0,
-        .ack_txn   = conn->max_txn,
-        .nbits     = 0,
-      };
-      fwrite(pkt_in.payload, 1, pkt_in.payload_len, stdout);
-      if (!fp_send_packet(conn, &pkt_out, client_addr)) continue;
+      if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
       return true;
     }
     else {
