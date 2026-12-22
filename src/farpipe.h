@@ -22,7 +22,7 @@
 #define FP_MAX_PAYLOAD 1456
 
 #define FP_SYN_RETRY_FIRST_MS 250
-#define FP_SYN_RETRY_MAX_MS   8000
+#define FP_MAX_RETRY_MS   8000
 #define FP_CONNECT_TIMEOUT_MS 10000
 
 struct Fp_Packet
@@ -318,41 +318,53 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
 }
 
 static inline bool fp_send(
-  struct Fp_Connection *conn,
-  struct Fp_Packet *pkt,
-  uint8_t *data
+  struct Fp_Connection *conn
   )
 {
 
   int64_t start = fp_now_ms();
-  int64_t retry_in = FP_SYN_RETRY_FIRST_MS;
-  int64_t next_syn = start;
-  int64_t now = fp_now_ms();
+  int64_t retry = FP_SYN_RETRY_FIRST_MS;
+  int64_t next  = start;
+  struct Fp_Packet pkt_in;
+  struct Fp_Packet pkt_out = {
+    .version  = FP_VERSION,
+    .type     = FP_SYN,
+    .conn_id  = conn->conn_id,
+  };
 
-  if (now - start >= FP_CONNECT_TIMEOUT_MS) {
-    fprintf(stderr, "ERROR: no response from server!\n");
-    return false;
-  }
+  while (true) {
 
-  if (now >= next_syn) {
-    if (send(conn->socket, data, sizeof(data), 0) && errno != ECONNREFUSED) {
-      // NOTE: check when to break the loop
-      fprintf(stderr, "ERROR: could not send data!\n");
-    };
-    next_syn = now + retry_in;
-    retry_in = retry_in * 2;
-    if (retry_in > FP_SYN_RETRY_MAX_MS) {
-      retry_in = FP_SYN_RETRY_MAX_MS;
+    int64_t now   = fp_now_ms();
+
+    if (now - start >= FP_CONNECT_TIMEOUT_MS) {
+      fprintf(stderr, "ERROR: connection to server timed out!\n");
+      return false;
     }
-  }
-  int64_t wake = next_syn < start + FP_CONNECT_TIMEOUT_MS ? next_syn : start + FP_CONNECT_TIMEOUT_MS;
-  struct sockaddr_in from;
-  uint8_t buffer;
-  // FIXME: continue for 2.3.1 here
-  if (fp_recv_packet(&buffer, conn, pkt, &from, (int)(wake - now))
-      && pkt->conn_id == conn->conn_id
-      && (pkt->type == FP_SYNACK || pkt->type == FP_ACK)) {
-    conn->connected = true;
+
+    if (now >= next) {
+      // send the first pkt here to recv
+      if (!fp_send_packet(conn, &pkt_out, conn->peer)) {
+        // NOTE: check when to break the loop
+        fprintf(stderr, "ERROR: could not send data!\n");
+      };
+      next  = now + retry;
+      retry = retry * 2;
+      if (retry > FP_MAX_RETRY_MS) {
+        retry = FP_MAX_RETRY_MS;
+      }
+    }
+    int64_t wake = next < start + FP_CONNECT_TIMEOUT_MS ? next : start + FP_CONNECT_TIMEOUT_MS;
+    uint8_t buffer;
+    // FIXME: continue for 2.3.1 here
+    if (fp_recv_packet(&buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
+    if (pkt_in.conn_id != conn->conn_id) continue;
+    if (pkt_in.type == FP_SYNACK) {
+      conn->connected = true;
+    }
+    if (pkt_in.type == FP_ACK) {
+      // TODO: implement send data here
+      fp_send_data();
+    }
   }
   return true;
 }

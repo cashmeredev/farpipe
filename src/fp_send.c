@@ -12,6 +12,7 @@
 int main(int argc, char **argv)
 {
   if (argc != 3) {
+    // NOTE: host is argv[1]
     fprintf(stderr, "usage: %s <host> <port>\n", argv[0]);
     return 1;
   }
@@ -39,19 +40,7 @@ int main(int argc, char **argv)
     return 1;
   };
 
-  struct Fp_Packet pkt = {
-    .version  = FP_VERSION,
-    .type    = FP_SYN,
-    .conn_id = conn.conn_id,
-  };
-  uint8_t data[FP_HEADER_LEN];
-  fp_packet_write(&pkt, data);
-
-
-  while (!conn.connected) {
-    // send packet
-    if (!fp_send(&conn, &pkt, data)) continue;
-  }
+  fp_send(&conn);
 
   return 0;
 }
