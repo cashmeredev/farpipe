@@ -53,6 +53,7 @@ struct Fp_Connection
   uint32_t cum;
   uint32_t max_txn;
   uint32_t fin_done;
+  uint32_t next_txn;
 };
 
 struct Fp_Data {
@@ -153,6 +154,7 @@ static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_P
   pkt->conn_id      = fp_get32(buffer + 4);
   pkt->seq          = fp_get32(buffer + 8);
   pkt->txn          = fp_get32(buffer + 12);
+  pkt->cum          = fp_get32(buffer + 16);
   pkt->payload      = buffer + FP_HEADER_LEN;
   pkt->payload_len  = len - FP_HEADER_LEN;
 
@@ -359,6 +361,34 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   }
 }
 
+static inline bool fp_send_data(
+  struct Fp_Connection *conn,
+  struct Fp_Data *data
+  )
+{
+  uint8_t flags = 0;
+  if (data->len == 0) {
+    flags = FP_FIN;
+  }
+
+  size_t len = data->len;
+  if (len > 1200) {
+    len = 1200;
+  }
+  struct Fp_Packet pkt = {
+    .version     = FP_VERSION,
+    .conn_id     = conn->conn_id,
+    .type        = FP_DATA,
+    .flags       = flags,
+    .seq         = conn->cum,
+    .txn         = 0,
+    .payload     = data->buffer + conn->cum * 1200,
+    .payload_len = len,
+  };
+  if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
+  return true;
+}
+
 static inline bool fp_send(
   struct Fp_Connection *conn,
   struct Fp_Data *data
@@ -397,39 +427,17 @@ static inline bool fp_send(
       }
     }
     int64_t wake = next < start + FP_CONNECT_TIMEOUT_MS ? next : start + FP_CONNECT_TIMEOUT_MS;
-    uint8_t buffer;
-    // FIXME: continue for 2.3.1 here
-    if (fp_recv_packet(&buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
+    uint8_t buffer[FP_MAX_LINE];
+    if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     if (pkt_in.type == FP_SYNACK) {
-      uint8_t flags = 0;
-      if (data->len == 0) {
-        flags = FP_FIN;
-      }
-      struct Fp_Packet pkt = {
-        .version     = FP_VERSION,
-        .conn_id     = conn->conn_id,
-        .type        = FP_DATA,
-        .flags       = flags,
-        .seq         = 0,
-        .txn         = 0,
-        .payload     = data->buffer,
-        .payload_len = data->len,
-      };
-      if (!fp_send_packet(conn, &pkt, conn->peer)) continue;
+      if (!fp_send_data(conn, data)) continue;
       conn->connected = true;
+      conn->next_txn  = pkt_in.txn+1;
     }
     if (pkt_in.type == FP_ACK) {
-      struct Fp_Packet pkt = {
-        .version     = FP_VERSION,
-        .conn_id     = conn->conn_id,
-        .type        = FP_DATA,
-        .seq         = 0,
-        .txn         = 0,
-        .payload     = data->buffer,
-        .payload_len = data->len,
-      };
-      if (!fp_send_packet(conn, &pkt, conn->peer)) continue;
+      conn->cum = pkt_in.cum;
+      if (!fp_send_data(conn, data)) continue;
     }
   }
   return true;
