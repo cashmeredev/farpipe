@@ -367,14 +367,17 @@ static inline bool fp_send_data(
   )
 {
   uint8_t flags = 0;
-  if (data->len == 0) {
+  uint8_t *payload = (data->buffer + conn->cum * 1200);
+  if (conn->cum * 1200 >= data->len) {
     flags = FP_FIN;
+    payload = 0;
   }
 
-  size_t len = data->len;
+  size_t len = flags ? 0 : data->len - conn->cum * 1200;
   if (len > 1200) {
     len = 1200;
   }
+
   struct Fp_Packet pkt = {
     .version     = FP_VERSION,
     .conn_id     = conn->conn_id,
@@ -382,7 +385,7 @@ static inline bool fp_send_data(
     .flags       = flags,
     .seq         = conn->cum,
     .txn         = 0,
-    .payload     = data->buffer + conn->cum * 1200,
+    .payload     = payload,
     .payload_len = len,
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
