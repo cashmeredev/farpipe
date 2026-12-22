@@ -9,6 +9,7 @@
 #include <arpa/inet.h>
 #include <poll.h>
 #include <time.h>
+#include <errno.h>
 
 #define FP_VERSION    1
 #define FP_SYN        1
@@ -19,6 +20,10 @@
 #define FP_HEADER_LEN 16
 #define FP_MAX_LINE   65507
 #define FP_MAX_PAYLOAD 1456
+
+#define FP_SYN_RETRY_FIRST_MS 250
+#define FP_SYN_RETRY_MAX_MS   8000
+#define FP_CONNECT_TIMEOUT_MS 10000
 
 struct Fp_Packet
 {
@@ -153,7 +158,6 @@ static inline bool fp_send_packet(
   return true;
 }
 
-
 /* true if the packet belongs to this connection: before the handshake always,
    after it only from the peer with its conn_id */
 static inline bool fp_conn_matches(const struct Fp_Connection *conn, const struct Fp_Packet *pkt,
@@ -225,6 +229,7 @@ static inline bool fp_conn_update(
   return false;
 }
 
+// TODO: check if this function could be reused for fp_send
 static inline bool fp_recv_syn(
   struct Fp_Connection *conn,
   struct Fp_Packet pkt,
@@ -310,6 +315,46 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
       continue;
     }
   }
+}
+
+static inline bool fp_send(
+  struct Fp_Connection *conn,
+  struct Fp_Packet *pkt,
+  uint8_t *data
+  )
+{
+
+  int64_t start = fp_now_ms();
+  int64_t retry_in = FP_SYN_RETRY_FIRST_MS;
+  int64_t next_syn = start;
+  int64_t now = fp_now_ms();
+
+  if (now - start >= FP_CONNECT_TIMEOUT_MS) {
+    fprintf(stderr, "ERROR: no response from server!\n");
+    return false;
+  }
+
+  if (now >= next_syn) {
+    if (send(conn->socket, data, sizeof(data), 0) && errno != ECONNREFUSED) {
+      // NOTE: check when to break the loop
+      fprintf(stderr, "ERROR: could not send data!\n");
+    };
+    next_syn = now + retry_in;
+    retry_in = retry_in * 2;
+    if (retry_in > FP_SYN_RETRY_MAX_MS) {
+      retry_in = FP_SYN_RETRY_MAX_MS;
+    }
+  }
+  int64_t wake = next_syn < start + FP_CONNECT_TIMEOUT_MS ? next_syn : start + FP_CONNECT_TIMEOUT_MS;
+  struct sockaddr_in from;
+  uint8_t buffer;
+  // FIXME: continue for 2.3.1 here
+  if (fp_recv_packet(&buffer, conn, pkt, &from, (int)(wake - now))
+      && pkt->conn_id == conn->conn_id
+      && (pkt->type == FP_SYNACK || pkt->type == FP_ACK)) {
+    conn->connected = true;
+  }
+  return true;
 }
 
 #endif

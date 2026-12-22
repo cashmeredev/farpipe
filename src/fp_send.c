@@ -6,13 +6,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/random.h>
-#include <errno.h>
 
 #include "farpipe.h"
-
-#define SYN_RETRY_FIRST_MS 250
-#define SYN_RETRY_MAX_MS   8000
-#define CONNECT_TIMEOUT_MS 10000
 
 int main(int argc, char **argv)
 {
@@ -44,46 +39,18 @@ int main(int argc, char **argv)
     return 1;
   };
 
-  struct Fp_Packet syn = {
+  struct Fp_Packet pkt = {
     .version  = FP_VERSION,
     .type    = FP_SYN,
     .conn_id = conn.conn_id,
   };
-  uint8_t syn_data[FP_HEADER_LEN];
-  fp_packet_write(&syn, syn_data);
+  uint8_t data[FP_HEADER_LEN];
+  fp_packet_write(&pkt, data);
 
-  int64_t start = fp_now_ms();
-  int64_t retry_in = SYN_RETRY_FIRST_MS;
-  int64_t next_syn = start;
 
   while (!conn.connected) {
-    int64_t now = fp_now_ms();
-
-    if (now - start >= CONNECT_TIMEOUT_MS) {
-      fprintf(stderr, "ERROR: no response from server!\n");
-      return 1;
-    }
-
-    if (now >= next_syn) {
-      // TODO: fp_socket_send
-      if (send(conn.socket, syn_data, sizeof(syn_data), 0) && errno != ECONNREFUSED) {
-        fprintf(stderr, "ERROR: could not send data!\n");
-      };
-      next_syn = now + retry_in;
-      retry_in = retry_in * 2;
-      if (retry_in > SYN_RETRY_MAX_MS) {
-        retry_in = SYN_RETRY_MAX_MS;
-      }
-    }
-    int64_t wake = next_syn < start + CONNECT_TIMEOUT_MS ? next_syn : start + CONNECT_TIMEOUT_MS;
-    struct Fp_Packet pkt;
-    struct sockaddr_in from;
-    uint8_t buffer;
-    if (fp_recv_packet(&buffer, &conn, &pkt, &from, (int)(wake - now))
-        && pkt.conn_id == conn.conn_id
-        && (pkt.type == FP_SYNACK || pkt.type == FP_ACK)) {
-      conn.connected = true;
-    }
+    // send packet
+    if (!fp_send(&conn, &pkt, data)) continue;
   }
 
   return 0;
