@@ -440,6 +440,8 @@ static inline bool fp_send(
       conn->next_txn  = pkt_in.txn+1;
     }
     if (pkt_in.type == FP_ACK) {
+      if (conn->cum * 1200 >= data->len && pkt_in.cum > conn->cum) return true;
+
       conn->cum = pkt_in.cum;
       if (!fp_send_data(conn, data)) continue;
     }
