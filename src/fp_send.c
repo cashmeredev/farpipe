@@ -9,13 +9,16 @@
 
 #include "farpipe.h"
 
+// TODO: read and pass stdin data
 int main(int argc, char **argv)
 {
   if (argc != 3) {
     // NOTE: host is argv[1]
-    fprintf(stderr, "usage: %s <host> <port>\n", argv[0]);
+    fprintf(stderr, "usage: %s <host> <port> < input\n", argv[0]);
     return 1;
   }
+  struct Fp_Data data;
+  if (!fp_read_stdin(&data)) return 1;
 
   in_port_t port = (in_port_t)atoi(argv[2]);
 
@@ -40,7 +43,7 @@ int main(int argc, char **argv)
     return 1;
   };
 
-  fp_send(&conn);
+  fp_send(&conn, &data);
 
   return 0;
 }

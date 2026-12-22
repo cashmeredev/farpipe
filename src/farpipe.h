@@ -10,6 +10,7 @@
 #include <poll.h>
 #include <time.h>
 #include <errno.h>
+#include <unistd.h>
 
 #define FP_VERSION    1
 #define FP_SYN        1
@@ -54,11 +55,48 @@ struct Fp_Connection
   uint32_t fin_done;
 };
 
+struct Fp_Data {
+  uint8_t *buffer;
+  size_t len;
+};
+
 static inline int64_t fp_now_ms(void)
 {
   struct timespec ts;
   timespec_get(&ts, TIME_UTC);
   return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static inline bool fp_read_stdin(struct Fp_Data *data)
+{
+  size_t cap = FP_MAX_PAYLOAD;
+  size_t len = 0;
+  uint8_t *buffer = malloc(cap);
+  if (!buffer) return false;
+
+  while (true) {
+    if (len == cap) {
+      uint8_t *bigger = realloc(buffer, cap * 2);
+      if (!bigger) {
+        free(buffer);
+        return false;
+      }
+      buffer = bigger;
+      cap = cap * 2;
+    }
+
+    ssize_t bytes = read(STDIN_FILENO, buffer + len, cap - len);
+    if (bytes < 0) {
+      free(buffer);
+      return false;
+    }
+    if (bytes == 0) break;
+    len += (size_t)bytes;
+  }
+
+  data->buffer = buffer;
+  data->len = len;
+  return true;
 }
 
 static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b)
@@ -147,10 +185,14 @@ static inline bool fp_send_packet(
   struct sockaddr_in client_addr
   ) {
 
-  uint8_t data[36];
+  uint8_t data[FP_HEADER_LEN + FP_MAX_PAYLOAD];
+  size_t len = 36;
   fp_packet_write(pkt, data);
-
-  if (sendto(conn->socket, data, sizeof(data), 0,
+  if (pkt->type == FP_DATA) {
+    memcpy(data + FP_HEADER_LEN, pkt->payload, pkt->payload_len);
+    len = FP_HEADER_LEN + pkt->payload_len;
+  }
+  if (sendto(conn->socket, data, len, 0,
              (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
     perror("sendto");
     return false;
@@ -318,7 +360,8 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
 }
 
 static inline bool fp_send(
-  struct Fp_Connection *conn
+  struct Fp_Connection *conn,
+  struct Fp_Data *data
   )
 {
 
@@ -359,11 +402,29 @@ static inline bool fp_send(
     if (fp_recv_packet(&buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     if (pkt_in.type == FP_SYNACK) {
+      struct Fp_Packet pkt = {
+        .version     = FP_VERSION,
+        .conn_id     = conn->conn_id,
+        .type        = FP_DATA,
+        .seq         = 0,
+        .txn         = 0,
+        .payload     = data->buffer,
+        .payload_len = data->len,
+      };
+      if (!fp_send_packet(conn, &pkt, conn->peer)) continue;
       conn->connected = true;
     }
     if (pkt_in.type == FP_ACK) {
-      // TODO: implement send data here
-      fp_send_data();
+      struct Fp_Packet pkt = {
+        .version     = FP_VERSION,
+        .conn_id     = conn->conn_id,
+        .type        = FP_DATA,
+        .seq         = 0,
+        .txn         = 0,
+        .payload     = data->buffer,
+        .payload_len = data->len,
+      };
+      if (!fp_send_packet(conn, &pkt, conn->peer)) continue;
     }
   }
   return true;
