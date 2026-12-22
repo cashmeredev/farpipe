@@ -402,10 +402,15 @@ static inline bool fp_send(
     if (fp_recv_packet(&buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     if (pkt_in.type == FP_SYNACK) {
+      uint8_t flags = 0;
+      if (data->len == 0) {
+        flags = FP_FIN;
+      }
       struct Fp_Packet pkt = {
         .version     = FP_VERSION,
         .conn_id     = conn->conn_id,
         .type        = FP_DATA,
+        .flags       = flags,
         .seq         = 0,
         .txn         = 0,
         .payload     = data->buffer,
