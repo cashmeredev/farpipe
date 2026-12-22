@@ -384,11 +384,12 @@ static inline bool fp_send_data(
     .type        = FP_DATA,
     .flags       = flags,
     .seq         = conn->cum,
-    .txn         = 0,
+    .txn         = conn->next_txn,
     .payload     = payload,
     .payload_len = len,
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
+  conn->next_txn = conn->next_txn+1;
   return true;
 }
 
