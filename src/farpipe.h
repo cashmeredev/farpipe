@@ -419,15 +419,20 @@ static inline bool fp_send(
     }
 
     if (now >= next) {
-      // send the first pkt here to recv
-      if (!fp_send_packet(conn, &pkt_out, conn->peer)) {
-        // NOTE: check when to break the loop
-        fprintf(stderr, "ERROR: could not send data!\n");
-      };
-      next  = now + retry;
-      retry = retry * 2;
-      if (retry > FP_MAX_RETRY_MS) {
-        retry = FP_MAX_RETRY_MS;
+      if (!conn->connected) {
+        // send the first pkt here to recv
+        if (!fp_send_packet(conn, &pkt_out, conn->peer)) {
+          // NOTE: check when to break the loop
+          fprintf(stderr, "ERROR: could not send data!\n");
+        };
+        next  = now + retry;
+        retry = retry * 2;
+        if (retry > FP_MAX_RETRY_MS) {
+          retry = FP_MAX_RETRY_MS;
+        }
+      } else {
+        fp_send_data(conn, data);
+        next = now + 200;
       }
     }
     int64_t wake = next < start + FP_CONNECT_TIMEOUT_MS ? next : start + FP_CONNECT_TIMEOUT_MS;
