@@ -44,6 +44,13 @@ struct Fp_Packet
   size_t payload_len;
 };
 
+struct Fp_Slot {
+  size_t len;
+  bool   used;
+  bool   fin;
+  uint8_t buffer[FP_MAX_PAYLOAD];
+};
+
 struct Fp_Connection
 {
   bool connected;
@@ -54,6 +61,7 @@ struct Fp_Connection
   uint32_t max_txn;
   uint32_t fin_done;
   uint32_t next_txn;
+  struct Fp_Slot *slots;
 };
 
 struct Fp_Data {
@@ -270,6 +278,14 @@ static inline bool fp_conn_update(
     conn->cum = pkt->seq+1;
     return true;
   }
+  if (pkt->seq > conn->cum) {
+    struct Fp_Slot *slot = &conn->slots[pkt->seq % 1024];
+    slot->used           = true;
+    slot->len            = pkt->payload_len;
+    slot->fin            = pkt->flags & FP_FIN;
+    memcpy(slot->buffer, pkt->payload, pkt->payload_len);
+  }
+
   return false;
 }
 
@@ -307,6 +323,18 @@ static inline bool fp_recv_data(
   if (update && (pkt.flags & FP_FIN)) {
     conn->fin_done = true;
   }
+  if (update) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
+
+  while (conn->slots[conn->cum % 1024].used) {
+    struct Fp_Slot *slot = &conn->slots[conn->cum % 1024];
+    fwrite(slot->buffer, 1, slot->len, stdout);
+    if (slot->fin) {
+      conn->fin_done = true;
+    }
+    slot->used  = false;
+    conn->cum  += 1;
+  }
+
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
@@ -318,7 +346,6 @@ static inline bool fp_recv_data(
     .ack_txn   = conn->max_txn,
     .nbits     = 0,
   };
-  if (update) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
 }
@@ -341,7 +368,12 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   conn->socket = sock;
   struct Fp_Packet pkt_in;
   struct sockaddr_in client_addr;
-  while (1) {
+  // NOTE: reserve temporary slots for data
+  // TODO: change it to it's own fn
+  conn->slots = calloc(1024, sizeof(*conn->slots));
+  if (!conn->slots) return false;
+  while (true) {
+
     uint8_t buffer[FP_MAX_LINE];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, -1)) continue;
     if (pkt_in.type == FP_SYN) {
