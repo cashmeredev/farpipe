@@ -278,7 +278,7 @@ static inline bool fp_conn_update(
     conn->cum = pkt->seq+1;
     return true;
   }
-  if (pkt->seq > conn->cum) {
+  if (pkt->seq > conn->cum && pkt->seq < conn->cum + 1024) {
     struct Fp_Slot *slot = &conn->slots[pkt->seq % 1024];
     slot->used           = true;
     slot->len            = pkt->payload_len;
