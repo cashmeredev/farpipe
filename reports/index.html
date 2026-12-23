@@ -28,54 +28,233 @@
 </head>
 <body>
 <h1>farpipe-testsuite report</h1>
-<p class="meta">2026-12-23 09:51:06 &middot; 6 cases &middot; <span class="PASS">6 PASS</span></p>
+<p class="meta">2026-12-23 09:58:58 &middot; 1 cases &middot; <span class="PASS">1 PASS</span></p>
 <h2>2 Stop-and-wait</h2>
-<h3>2.4 Sender: resending what isn&#x27;t ACKed</h3>
-<p class="meta">3.1 DATA; 7.3 Loss detected by timeout (SPEC.org) &middot; guide: ~/farpipe-testsuite/guide/2-stop-and-wait/2.4-sender-resending.org &middot; <a href="https://beej.us/guide/bgnet/html/#blocking">Beej&#x27;s Guide 7.1: Blocking</a> &middot; <a href="https://beej.us/guide/bgnet/html/#poll">Beej&#x27;s Guide 7.2: poll(), synchronous I/O multiplexing</a> &middot; <a href="https://beej.us/guide/bgnet/html/#pollman">Beej&#x27;s Guide 9.17: poll()</a></p>
-<details><summary><span class="id">2.4.1</span><span class="status PASS">PASS</span><span>a packet that isn&#x27;t ACKed is sent again</span><span class="time">252 ms</span></summary><div class="body"><p>The suite doesn&#x27;t ACK anything. Seq 0 must arrive a second time within 1.5 s, with the same payload. When exactly and with which txn are the next two cases.</p><p class="meta">7.3 Loss detected by timeout (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.0 ms                (starting testee: ./build/fp_send 127.0.0.1 53757)
-     1.3 ms  you sent      SYN       conn_id=74a76a7f +20 bytes
-     1.4 ms  you received  SYNACK    conn_id=74a76a7f
-     1.4 ms  you sent      DATA      conn_id=74a76a7f seq=0 txn=0 +14 bytes
-   252.0 ms  you sent      DATA      conn_id=74a76a7f seq=0 txn=1 +14 bytes</pre></div></details>
-<details><summary><span class="id">2.4.2</span><span class="status PASS">PASS</span><span>the resend waits at least 150 ms</span><span class="time">257 ms</span></summary><div class="body"><p>The suite doesn&#x27;t ACK anything. The second copy of seq 0 must come no sooner than 150 ms after the first (the reference waits 200 ms), but within 1.5 s.</p><p class="meta">7.3 Loss detected by timeout (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 38985)
-     5.6 ms  you sent      SYN       conn_id=343e36dc +20 bytes
-     5.7 ms  you received  SYNACK    conn_id=343e36dc
-     5.9 ms  you sent      DATA      conn_id=343e36dc seq=0 txn=0 +14 bytes
-   256.4 ms  you sent      DATA      conn_id=343e36dc seq=0 txn=1 +14 bytes</pre></div></details>
-<details><summary><span class="id">2.4.3</span><span class="status PASS">PASS</span><span>a resent packet has a new, higher txn</span><span class="time">257 ms</span></summary><div class="body"><p>The suite doesn&#x27;t ACK anything. The second copy of seq 0 must carry a higher txn than the first: a retransmission keeps its seq and payload and gets a new txn.</p><p class="meta">3.1 DATA (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 33107)
-     5.8 ms  you sent      SYN       conn_id=b9fd6e0a +20 bytes
-     5.9 ms  you received  SYNACK    conn_id=b9fd6e0a
-     6.1 ms  you sent      DATA      conn_id=b9fd6e0a seq=0 txn=0 +14 bytes
-   256.7 ms  you sent      DATA      conn_id=b9fd6e0a seq=0 txn=1 +14 bytes</pre></div></details>
-<details><summary><span class="id">2.4.4</span><span class="status PASS">PASS</span><span>it keeps resending until the ACK comes</span><span class="time">657 ms</span></summary><div class="body"><p>The suite treats the first three copies of seq 0 as lost and ACKs from the fourth on. The stream must still arrive complete within 10 s, and every copy of seq 0 must have the same payload and a higher txn than the one before. If the testee is silent for 3 s, the case stops there.</p><p class="meta">7.3 Loss detected by timeout (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.2 ms                (starting testee: ./build/fp_send 127.0.0.1 40413)
-     5.7 ms  you sent      SYN       conn_id=2c57ace2 +20 bytes
-     5.8 ms  you received  SYNACK    conn_id=2c57ace2
-     6.1 ms  you sent      DATA      conn_id=2c57ace2 seq=0 txn=0 +14 bytes
-     6.2 ms                (the suite treats seq=0 txn=0 as lost)
-   255.6 ms  you sent      DATA      conn_id=2c57ace2 seq=0 txn=1 +14 bytes
-   255.6 ms                (the suite treats seq=0 txn=1 as lost)
-   456.0 ms  you sent      DATA      conn_id=2c57ace2 seq=0 txn=2 +14 bytes
-   456.0 ms                (the suite treats seq=0 txn=2 as lost)
-   656.3 ms  you sent      DATA      conn_id=2c57ace2 seq=0 txn=3 +14 bytes
-   656.4 ms  you received  ACK       conn_id=2c57ace2 cum=1 limit=1025 ack_txn=3 ack_delay=50us nbits=0
-   656.8 ms  you sent      DATA      conn_id=2c57ace2 seq=1 txn=4 flags=FIN
-   656.9 ms  you received  ACK       conn_id=2c57ace2 cum=2 limit=1026 ack_txn=4 ack_delay=23us nbits=0</pre></div></details>
-<details><summary><span class="id">2.4.5</span><span class="status PASS">PASS</span><span>an ACK that doesn&#x27;t cover the packet doesn&#x27;t stop the resending</span><span class="time">5 ms</span></summary><div class="body"><p>The suite answers seq 0 with the ACK a receiver sends before any data has reached it: cum=0. That&#x27;s what a keepalive that crossed paths with the packet looks like. It acknowledges nothing, so seq 0 must be sent again within 1.5 s.</p><p class="meta">5 Sending data (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 53679)
-     4.8 ms  you sent      SYN       conn_id=dff6b081 +20 bytes
-     4.9 ms  you received  SYNACK    conn_id=dff6b081
-     5.0 ms  you sent      DATA      conn_id=dff6b081 seq=0 txn=0 +14 bytes
-     5.3 ms  you received  ACK       conn_id=dff6b081 cum=0 limit=1024 ack_txn=0 ack_delay=0us nbits=0
-     5.4 ms  you sent      DATA      conn_id=dff6b081 seq=0 txn=1 +14 bytes</pre></div></details>
-<details><summary><span class="id">2.4.6</span><span class="status PASS">PASS</span><span>the FIN is resent until it&#x27;s ACKed</span><span class="time">456 ms</span></summary><div class="body"><p>The suite ACKs the data but treats the first two copies of the FIN as lost. The FIN must keep coming, each copy with a higher txn, until the suite ACKs the third. If the testee is silent for 3 s, the case stops there.</p><p class="meta">9 End of stream and closing (SPEC.org) &middot; testee role: send</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_send 127.0.0.1 47852)
-     4.6 ms  you sent      SYN       conn_id=4cea1712 +20 bytes
-     4.7 ms  you received  SYNACK    conn_id=4cea1712
-     4.9 ms  you sent      DATA      conn_id=4cea1712 seq=0 txn=0 +14 bytes
-     4.9 ms  you received  ACK       conn_id=4cea1712 cum=1 limit=1025 ack_txn=0 ack_delay=25us nbits=0
-     5.0 ms  you sent      DATA      conn_id=4cea1712 seq=1 txn=1 flags=FIN
-     5.0 ms                (the suite treats seq=1 txn=1 as lost)
-   255.3 ms  you sent      DATA      conn_id=4cea1712 seq=1 txn=2 flags=FIN
-   255.3 ms                (the suite treats seq=1 txn=2 as lost)
-   455.7 ms  you sent      DATA      conn_id=4cea1712 seq=1 txn=3 flags=FIN
-   455.8 ms  you received  ACK       conn_id=4cea1712 cum=2 limit=1026 ack_txn=3 ack_delay=22us nbits=0</pre></div></details>
+<h3>2.5 Receiver: over a bad link</h3>
+<p class="meta">6.1 What the receiver does with a DATA packet; 6.2 When an ACK is sent; 6.3 What the ACK says (SPEC.org) &middot; guide: ~/farpipe-testsuite/guide/2-stop-and-wait/2.5-receiver-bad-link.org &middot; <a href="https://beej.us/guide/bgnet/html/#two-types-of-internet-sockets">Beej&#x27;s Guide 2.1: Two Types of Internet Sockets</a></p>
+<details><summary><span class="id">2.5.1</span><span class="status PASS">PASS</span><span>100 KiB arrives intact over a link that loses, duplicates, and reorders</span><span class="time">1073 ms</span></summary><div class="body"><p>The suite sends 100 KiB in 1200-byte packets and plays a bad link while it does: the first copy of every seventh packet is lost, every fifth packet arrives twice, and every eleventh packet is overtaken by the one after it. Whatever isn&#x27;t ACKed within 100 ms is sent again. stdout must match the input exactly, and the testee must exit with status 0. If not even the first packet is ACKed within 1 s, the case stops there.</p><p class="meta">6 Acknowledging data (SPEC.org) &middot; testee role: recv</p><div class="label">Log, from your program's point of view</div><pre>     0.1 ms                (starting testee: ./build/fp_recv 58223)
+     6.5 ms  you received  SYN       conn_id=5eed1234
+     6.6 ms  you sent      SYNACK    conn_id=5eed1234 +20 bytes
+     6.6 ms  you received  DATA      conn_id=5eed1234 seq=0 txn=0 +1200 bytes
+     6.6 ms  you sent      ACK       conn_id=5eed1234 cum=1 limit=1025 ack_txn=0 ack_delay=0us nbits=0
+     6.6 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=1 +1200 bytes
+     6.6 ms  you received  DATA      conn_id=5eed1234 seq=1 txn=2 +1200 bytes
+     6.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=1 cum=2 limit=1025 ack_txn=1 ack_delay=0us nbits=0
+     6.7 ms  you received  DATA      conn_id=5eed1234 seq=2 txn=3 +1200 bytes
+     6.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=2 cum=2 limit=1025 ack_txn=2 ack_delay=0us nbits=0
+     6.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=3 cum=3 limit=1025 ack_txn=3 ack_delay=0us nbits=0
+   106.9 ms  you received  DATA      conn_id=5eed1234 seq=3 txn=4 +1200 bytes
+   107.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=4 cum=4 limit=1025 ack_txn=4 ack_delay=0us nbits=0
+   107.3 ms  you received  DATA      conn_id=5eed1234 seq=4 txn=5 +1200 bytes
+   107.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=5 cum=5 limit=1025 ack_txn=5 ack_delay=0us nbits=0
+   107.5 ms  you received  DATA      conn_id=5eed1234 seq=5 txn=6 +1200 bytes
+   107.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=6 cum=6 limit=1025 ack_txn=6 ack_delay=0us nbits=0
+   107.6 ms  you received  DATA      conn_id=5eed1234 seq=7 txn=7 +1200 bytes
+   107.6 ms  you received  DATA      conn_id=5eed1234 seq=6 txn=8 +1200 bytes
+   107.6 ms  you received  DATA      conn_id=5eed1234 seq=6 txn=9 +1200 bytes
+   107.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=7 cum=6 limit=1025 ack_txn=7 ack_delay=0us nbits=0
+   107.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=8 cum=7 limit=1025 ack_txn=8 ack_delay=0us nbits=0
+   107.8 ms  you received  DATA      conn_id=5eed1234 seq=7 txn=10 +1200 bytes
+   107.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=9 cum=7 limit=1025 ack_txn=9 ack_delay=0us nbits=0
+   107.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=10 cum=8 limit=1025 ack_txn=10 ack_delay=0us nbits=0
+   107.9 ms  you received  DATA      conn_id=5eed1234 seq=8 txn=11 +1200 bytes
+   108.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=11 cum=9 limit=1025 ack_txn=11 ack_delay=0us nbits=0
+   108.0 ms  you received  DATA      conn_id=5eed1234 seq=9 txn=12 +1200 bytes
+   108.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=12 cum=10 limit=1025 ack_txn=12 ack_delay=0us nbits=0
+   208.3 ms  you received  DATA      conn_id=5eed1234 seq=10 txn=13 +1200 bytes
+   208.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=13 cum=11 limit=1025 ack_txn=13 ack_delay=0us nbits=0
+   208.5 ms  you received  DATA      conn_id=5eed1234 seq=11 txn=14 +1200 bytes
+   208.6 ms  you received  DATA      conn_id=5eed1234 seq=11 txn=15 +1200 bytes
+   208.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=14 cum=12 limit=1025 ack_txn=14 ack_delay=0us nbits=0
+   208.6 ms  you received  DATA      conn_id=5eed1234 seq=12 txn=16 +1200 bytes
+   208.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=15 cum=12 limit=1025 ack_txn=15 ack_delay=0us nbits=0
+   208.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=16 cum=13 limit=1025 ack_txn=16 ack_delay=0us nbits=0
+   208.7 ms  you received  DATA      conn_id=5eed1234 seq=13 txn=17 +1200 bytes
+   209.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=17 cum=14 limit=1025 ack_txn=17 ack_delay=0us nbits=0
+   209.1 ms  you received  DATA      conn_id=5eed1234 seq=14 txn=18 +1200 bytes
+   209.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=18 cum=15 limit=1025 ack_txn=18 ack_delay=0us nbits=0
+   209.2 ms  you received  DATA      conn_id=5eed1234 seq=15 txn=19 +1200 bytes
+   209.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=19 cum=16 limit=1025 ack_txn=19 ack_delay=0us nbits=0
+   209.3 ms  you received  DATA      conn_id=5eed1234 seq=16 txn=20 +1200 bytes
+   209.3 ms  you received  DATA      conn_id=5eed1234 seq=16 txn=21 +1200 bytes
+   209.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=20 cum=17 limit=1025 ack_txn=20 ack_delay=0us nbits=0
+   209.4 ms  you received  DATA      conn_id=5eed1234 seq=18 txn=22 +1200 bytes
+   209.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=21 cum=17 limit=1025 ack_txn=21 ack_delay=0us nbits=0
+   209.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=22 cum=17 limit=1025 ack_txn=22 ack_delay=0us nbits=0
+   309.6 ms  you received  DATA      conn_id=5eed1234 seq=17 txn=23 +1200 bytes
+   309.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=23 cum=18 limit=1025 ack_txn=23 ack_delay=0us nbits=0
+   309.7 ms  you received  DATA      conn_id=5eed1234 seq=18 txn=24 +1200 bytes
+   309.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=24 cum=19 limit=1025 ack_txn=24 ack_delay=0us nbits=0
+   309.8 ms  you received  DATA      conn_id=5eed1234 seq=19 txn=25 +1200 bytes
+   309.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=25 cum=20 limit=1025 ack_txn=25 ack_delay=0us nbits=0
+   309.9 ms  you received  DATA      conn_id=5eed1234 seq=20 txn=26 +1200 bytes
+   310.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=26 cum=21 limit=1025 ack_txn=26 ack_delay=0us nbits=0
+   310.2 ms  you received  DATA      conn_id=5eed1234 seq=21 txn=27 +1200 bytes
+   310.3 ms  you received  DATA      conn_id=5eed1234 seq=21 txn=28 +1200 bytes
+   310.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=27 cum=22 limit=1025 ack_txn=27 ack_delay=0us nbits=0
+   310.4 ms  you received  DATA      conn_id=5eed1234 seq=22 txn=29 +1200 bytes
+   310.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=28 cum=22 limit=1025 ack_txn=28 ack_delay=0us nbits=0
+   310.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=29 cum=23 limit=1025 ack_txn=29 ack_delay=0us nbits=0
+   310.5 ms  you received  DATA      conn_id=5eed1234 seq=23 txn=30 +1200 bytes
+   310.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=30 cum=24 limit=1025 ack_txn=30 ack_delay=0us nbits=0
+   410.7 ms  you received  DATA      conn_id=5eed1234 seq=24 txn=31 +1200 bytes
+   410.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=31 cum=25 limit=1025 ack_txn=31 ack_delay=0us nbits=0
+   410.9 ms  you received  DATA      conn_id=5eed1234 seq=25 txn=32 +1200 bytes
+   411.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=32 cum=26 limit=1025 ack_txn=32 ack_delay=0us nbits=0
+   411.0 ms  you received  DATA      conn_id=5eed1234 seq=26 txn=33 +1200 bytes
+   411.0 ms  you received  DATA      conn_id=5eed1234 seq=26 txn=34 +1200 bytes
+   411.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=33 cum=27 limit=1025 ack_txn=33 ack_delay=0us nbits=0
+   411.1 ms  you received  DATA      conn_id=5eed1234 seq=27 txn=35 +1200 bytes
+   411.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=34 cum=27 limit=1025 ack_txn=34 ack_delay=0us nbits=0
+   411.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=35 cum=28 limit=1025 ack_txn=35 ack_delay=0us nbits=0
+   411.4 ms  you received  DATA      conn_id=5eed1234 seq=29 txn=36 +1200 bytes
+   411.5 ms  you received  DATA      conn_id=5eed1234 seq=28 txn=37 +1200 bytes
+   411.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=36 cum=28 limit=1025 ack_txn=36 ack_delay=0us nbits=0
+   411.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=37 cum=29 limit=1025 ack_txn=37 ack_delay=0us nbits=0
+   411.6 ms  you received  DATA      conn_id=5eed1234 seq=29 txn=38 +1200 bytes
+   411.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=38 cum=30 limit=1025 ack_txn=38 ack_delay=0us nbits=0
+   411.7 ms  you received  DATA      conn_id=5eed1234 seq=30 txn=39 +1200 bytes
+   411.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=39 cum=31 limit=1025 ack_txn=39 ack_delay=0us nbits=0
+   411.8 ms  you received  DATA      conn_id=5eed1234 seq=31 txn=40 +1200 bytes
+   411.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=40 cum=32 limit=1025 ack_txn=40 ack_delay=0us nbits=0
+   411.9 ms  you received  DATA      conn_id=5eed1234 seq=32 txn=41 +1200 bytes
+   411.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=41 cum=33 limit=1025 ack_txn=41 ack_delay=0us nbits=0
+   411.9 ms  you received  DATA      conn_id=5eed1234 seq=33 txn=42 +1200 bytes
+   412.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=42 cum=34 limit=1025 ack_txn=42 ack_delay=0us nbits=0
+   412.1 ms  you received  DATA      conn_id=5eed1234 seq=34 txn=43 +1200 bytes
+   412.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=43 cum=35 limit=1025 ack_txn=43 ack_delay=0us nbits=0
+   412.4 ms  you received  DATA      conn_id=5eed1234 seq=35 txn=44 +1200 bytes
+   412.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=44 cum=36 limit=1025 ack_txn=44 ack_delay=0us nbits=0
+   412.5 ms  you received  DATA      conn_id=5eed1234 seq=36 txn=45 +1200 bytes
+   412.5 ms  you received  DATA      conn_id=5eed1234 seq=36 txn=46 +1200 bytes
+   412.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=45 cum=37 limit=1025 ack_txn=45 ack_delay=0us nbits=0
+   412.6 ms  you received  DATA      conn_id=5eed1234 seq=37 txn=47 +1200 bytes
+   412.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=46 cum=37 limit=1025 ack_txn=46 ack_delay=0us nbits=0
+   412.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=47 cum=38 limit=1025 ack_txn=47 ack_delay=0us nbits=0
+   512.9 ms  you received  DATA      conn_id=5eed1234 seq=38 txn=48 +1200 bytes
+   513.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=48 cum=39 limit=1025 ack_txn=48 ack_delay=0us nbits=0
+   513.1 ms  you received  DATA      conn_id=5eed1234 seq=40 txn=49 +1200 bytes
+   513.2 ms  you received  DATA      conn_id=5eed1234 seq=39 txn=50 +1200 bytes
+   513.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=49 cum=39 limit=1025 ack_txn=49 ack_delay=0us nbits=0
+   513.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=50 cum=40 limit=1025 ack_txn=50 ack_delay=0us nbits=0
+   513.3 ms  you received  DATA      conn_id=5eed1234 seq=40 txn=51 +1200 bytes
+   513.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=51 cum=41 limit=1025 ack_txn=51 ack_delay=0us nbits=0
+   513.6 ms  you received  DATA      conn_id=5eed1234 seq=41 txn=52 +1200 bytes
+   513.7 ms  you received  DATA      conn_id=5eed1234 seq=41 txn=53 +1200 bytes
+   514.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=52 cum=42 limit=1025 ack_txn=52 ack_delay=0us nbits=0
+   514.1 ms  you received  DATA      conn_id=5eed1234 seq=42 txn=54 +1200 bytes
+   514.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=53 cum=42 limit=1025 ack_txn=53 ack_delay=0us nbits=0
+   514.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=54 cum=43 limit=1025 ack_txn=54 ack_delay=0us nbits=0
+   514.2 ms  you received  DATA      conn_id=5eed1234 seq=43 txn=55 +1200 bytes
+   514.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=55 cum=44 limit=1025 ack_txn=55 ack_delay=0us nbits=0
+   514.3 ms  you received  DATA      conn_id=5eed1234 seq=44 txn=56 +1200 bytes
+   514.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=56 cum=45 limit=1025 ack_txn=56 ack_delay=0us nbits=0
+   614.5 ms  you received  DATA      conn_id=5eed1234 seq=45 txn=57 +1200 bytes
+   614.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=57 cum=46 limit=1025 ack_txn=57 ack_delay=0us nbits=0
+   614.8 ms  you received  DATA      conn_id=5eed1234 seq=46 txn=58 +1200 bytes
+   614.9 ms  you received  DATA      conn_id=5eed1234 seq=46 txn=59 +1200 bytes
+   615.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=58 cum=47 limit=1025 ack_txn=58 ack_delay=0us nbits=0
+   615.0 ms  you received  DATA      conn_id=5eed1234 seq=47 txn=60 +1200 bytes
+   615.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=59 cum=47 limit=1025 ack_txn=59 ack_delay=0us nbits=0
+   615.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=60 cum=48 limit=1025 ack_txn=60 ack_delay=0us nbits=0
+   615.3 ms  you received  DATA      conn_id=5eed1234 seq=48 txn=61 +1200 bytes
+   615.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=61 cum=49 limit=1025 ack_txn=61 ack_delay=0us nbits=0
+   615.4 ms  you received  DATA      conn_id=5eed1234 seq=49 txn=62 +1200 bytes
+   615.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=62 cum=50 limit=1025 ack_txn=62 ack_delay=0us nbits=0
+   615.6 ms  you received  DATA      conn_id=5eed1234 seq=51 txn=63 +1200 bytes
+   615.6 ms  you received  DATA      conn_id=5eed1234 seq=50 txn=64 +1200 bytes
+   615.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=63 cum=50 limit=1025 ack_txn=63 ack_delay=0us nbits=0
+   615.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=64 cum=51 limit=1025 ack_txn=64 ack_delay=0us nbits=0
+   615.7 ms  you received  DATA      conn_id=5eed1234 seq=51 txn=65 +1200 bytes
+   615.7 ms  you received  DATA      conn_id=5eed1234 seq=51 txn=66 +1200 bytes
+   615.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=65 cum=52 limit=1025 ack_txn=65 ack_delay=0us nbits=0
+   615.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=66 cum=52 limit=1025 ack_txn=66 ack_delay=0us nbits=0
+   716.0 ms  you received  DATA      conn_id=5eed1234 seq=52 txn=67 +1200 bytes
+   716.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=67 cum=53 limit=1025 ack_txn=67 ack_delay=0us nbits=0
+   716.5 ms  you received  DATA      conn_id=5eed1234 seq=53 txn=68 +1200 bytes
+   716.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=68 cum=54 limit=1025 ack_txn=68 ack_delay=0us nbits=0
+   716.8 ms  you received  DATA      conn_id=5eed1234 seq=54 txn=69 +1200 bytes
+   717.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=69 cum=55 limit=1025 ack_txn=69 ack_delay=0us nbits=0
+   717.0 ms  you received  DATA      conn_id=5eed1234 seq=55 txn=70 +1200 bytes
+   717.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=70 cum=56 limit=1025 ack_txn=70 ack_delay=0us nbits=0
+   717.4 ms  you received  DATA      conn_id=5eed1234 seq=56 txn=71 +1200 bytes
+   717.5 ms  you received  DATA      conn_id=5eed1234 seq=56 txn=72 +1200 bytes
+   717.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=71 cum=57 limit=1025 ack_txn=71 ack_delay=0us nbits=0
+   717.6 ms  you received  DATA      conn_id=5eed1234 seq=57 txn=73 +1200 bytes
+   717.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=72 cum=57 limit=1025 ack_txn=72 ack_delay=0us nbits=0
+   717.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=73 cum=58 limit=1025 ack_txn=73 ack_delay=0us nbits=0
+   717.8 ms  you received  DATA      conn_id=5eed1234 seq=58 txn=74 +1200 bytes
+   717.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=74 cum=59 limit=1025 ack_txn=74 ack_delay=0us nbits=0
+   818.1 ms  you received  DATA      conn_id=5eed1234 seq=59 txn=75 +1200 bytes
+   818.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=75 cum=60 limit=1025 ack_txn=75 ack_delay=0us nbits=0
+   818.4 ms  you received  DATA      conn_id=5eed1234 seq=60 txn=76 +1200 bytes
+   818.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=76 cum=61 limit=1025 ack_txn=76 ack_delay=0us nbits=0
+   818.6 ms  you received  DATA      conn_id=5eed1234 seq=62 txn=77 +1200 bytes
+   818.6 ms  you received  DATA      conn_id=5eed1234 seq=61 txn=78 +1200 bytes
+   818.6 ms  you received  DATA      conn_id=5eed1234 seq=61 txn=79 +1200 bytes
+   818.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=77 cum=61 limit=1025 ack_txn=77 ack_delay=0us nbits=0
+   818.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=78 cum=62 limit=1025 ack_txn=78 ack_delay=0us nbits=0
+   818.9 ms  you received  DATA      conn_id=5eed1234 seq=62 txn=80 +1200 bytes
+   818.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=79 cum=62 limit=1025 ack_txn=79 ack_delay=0us nbits=0
+   818.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=80 cum=63 limit=1025 ack_txn=80 ack_delay=0us nbits=0
+   819.0 ms  you received  DATA      conn_id=5eed1234 seq=63 txn=81 +1200 bytes
+   819.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=81 cum=64 limit=1025 ack_txn=81 ack_delay=0us nbits=0
+   819.2 ms  you received  DATA      conn_id=5eed1234 seq=64 txn=82 +1200 bytes
+   819.3 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=82 cum=65 limit=1025 ack_txn=82 ack_delay=0us nbits=0
+   819.4 ms  you received  DATA      conn_id=5eed1234 seq=65 txn=83 +1200 bytes
+   819.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=83 cum=66 limit=1025 ack_txn=83 ack_delay=0us nbits=0
+   819.5 ms  you received  DATA      conn_id=5eed1234 seq=66 txn=84 +1200 bytes
+   819.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=84 cum=67 limit=1025 ack_txn=84 ack_delay=0us nbits=0
+   819.6 ms  you received  DATA      conn_id=5eed1234 seq=67 txn=85 +1200 bytes
+   819.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=85 cum=68 limit=1025 ack_txn=85 ack_delay=0us nbits=0
+   819.6 ms  you received  DATA      conn_id=5eed1234 seq=68 txn=86 +1200 bytes
+   819.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=86 cum=69 limit=1025 ack_txn=86 ack_delay=0us nbits=0
+   819.8 ms  you received  DATA      conn_id=5eed1234 seq=69 txn=87 +1200 bytes
+   819.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=87 cum=70 limit=1025 ack_txn=87 ack_delay=0us nbits=0
+   819.8 ms  you received  DATA      conn_id=5eed1234 seq=70 txn=88 +1200 bytes
+   819.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=88 cum=71 limit=1025 ack_txn=88 ack_delay=0us nbits=0
+   819.9 ms  you received  DATA      conn_id=5eed1234 seq=71 txn=89 +1200 bytes
+   819.9 ms  you received  DATA      conn_id=5eed1234 seq=71 txn=90 +1200 bytes
+   819.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=89 cum=72 limit=1025 ack_txn=89 ack_delay=0us nbits=0
+   820.0 ms  you received  DATA      conn_id=5eed1234 seq=73 txn=91 +1200 bytes
+   820.0 ms  you received  DATA      conn_id=5eed1234 seq=72 txn=92 +1200 bytes
+   820.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=90 cum=72 limit=1025 ack_txn=90 ack_delay=0us nbits=0
+   820.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=91 cum=72 limit=1025 ack_txn=91 ack_delay=0us nbits=0
+   820.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=92 cum=73 limit=1025 ack_txn=92 ack_delay=0us nbits=0
+   920.2 ms  you received  DATA      conn_id=5eed1234 seq=73 txn=93 +1200 bytes
+   920.5 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=93 cum=74 limit=1025 ack_txn=93 ack_delay=0us nbits=0
+   920.5 ms  you received  DATA      conn_id=5eed1234 seq=74 txn=94 +1200 bytes
+   920.7 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=94 cum=75 limit=1025 ack_txn=94 ack_delay=0us nbits=0
+   920.7 ms  you received  DATA      conn_id=5eed1234 seq=75 txn=95 +1200 bytes
+   920.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=95 cum=76 limit=1025 ack_txn=95 ack_delay=0us nbits=0
+   920.9 ms  you received  DATA      conn_id=5eed1234 seq=76 txn=96 +1200 bytes
+   920.9 ms  you received  DATA      conn_id=5eed1234 seq=76 txn=97 +1200 bytes
+   920.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=96 cum=77 limit=1025 ack_txn=96 ack_delay=0us nbits=0
+   920.9 ms  you received  DATA      conn_id=5eed1234 seq=77 txn=98 +1200 bytes
+   921.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=97 cum=77 limit=1025 ack_txn=97 ack_delay=0us nbits=0
+   921.0 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=98 cum=78 limit=1025 ack_txn=98 ack_delay=0us nbits=0
+   921.0 ms  you received  DATA      conn_id=5eed1234 seq=78 txn=99 +1200 bytes
+   921.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=99 cum=79 limit=1025 ack_txn=99 ack_delay=0us nbits=0
+   921.1 ms  you received  DATA      conn_id=5eed1234 seq=79 txn=100 +1200 bytes
+   921.1 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=100 cum=80 limit=1025 ack_txn=100 ack_delay=0us nbits=0
+  1021.3 ms  you received  DATA      conn_id=5eed1234 seq=80 txn=101 +1200 bytes
+  1021.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=101 cum=81 limit=1025 ack_txn=101 ack_delay=0us nbits=0
+  1021.6 ms  you received  DATA      conn_id=5eed1234 seq=81 txn=102 +1200 bytes
+  1021.7 ms  you received  DATA      conn_id=5eed1234 seq=81 txn=103 +1200 bytes
+  1021.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=102 cum=82 limit=1025 ack_txn=102 ack_delay=0us nbits=0
+  1021.9 ms  you received  DATA      conn_id=5eed1234 seq=82 txn=104 +1200 bytes
+  1021.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=103 cum=82 limit=1025 ack_txn=103 ack_delay=0us nbits=0
+  1021.9 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=104 cum=83 limit=1025 ack_txn=104 ack_delay=0us nbits=0
+  1022.0 ms  you received  DATA      conn_id=5eed1234 seq=84 txn=105 +1200 bytes
+  1022.0 ms  you received  DATA      conn_id=5eed1234 seq=83 txn=106 +1200 bytes
+  1022.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=105 cum=83 limit=1025 ack_txn=105 ack_delay=0us nbits=0
+  1022.2 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=106 cum=84 limit=1025 ack_txn=106 ack_delay=0us nbits=0
+  1022.2 ms  you received  DATA      conn_id=5eed1234 seq=84 txn=107 +1200 bytes
+  1022.4 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=107 cum=85 limit=1025 ack_txn=107 ack_delay=0us nbits=0
+  1022.4 ms  you received  DATA      conn_id=5eed1234 seq=85 txn=108 +400 bytes
+  1022.6 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=108 cum=86 limit=1025 ack_txn=108 ack_delay=0us nbits=0
+  1022.6 ms  you received  DATA      conn_id=5eed1234 seq=86 txn=109 flags=FIN
+  1022.6 ms  you received  DATA      conn_id=5eed1234 seq=86 txn=110 flags=FIN
+  1022.8 ms  you sent      ACK       conn_id=5eed1234 seq=0 txn=109 cum=87 limit=1025 ack_txn=109 ack_delay=0us nbits=0</pre></div></details>
 </body>
 </html>
