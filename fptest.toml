@@ -6,6 +6,6 @@ send       = ["./build/fp_send",  "{host}", "{port}"]
 # send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
 
 [run]
-cases = ["2"]
+cases = ["3"]
 exclude-cases = []
 outdir = "reports"
