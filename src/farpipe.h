@@ -382,6 +382,7 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
     }
     if (pkt_in.type == FP_DATA && !(pkt_in.flags & FP_FIN)) {
       if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
+      if (conn->fin_done) return true;
     }
     if (pkt_in.flags & FP_FIN) {
       if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
