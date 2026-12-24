@@ -141,6 +141,8 @@ static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
   // NOTE: this is for nbits, change later!!
   data[32] = 0;
   data[33] = 0;
+  data[34] = 0;
+  data[35] = 0;
   fp_put32(data + 4, pkt->conn_id);
   fp_put32(data + 8, pkt->seq);
   fp_put32(data + 12, pkt->txn);
