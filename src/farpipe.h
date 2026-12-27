@@ -21,6 +21,7 @@
 #define FP_HEADER_LEN 16
 #define FP_MAX_LINE   65507
 #define FP_MAX_PAYLOAD 1456
+#define FP_INITIAL_LIMIT 1024
 
 #define FP_SYN_RETRY_FIRST_MS 250
 #define FP_MAX_RETRY_MS   8000
@@ -477,9 +478,10 @@ static inline bool fp_send(
     if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     if (pkt_in.type == FP_SYNACK) {
-      if (!fp_send_data(conn, data)) continue;
       conn->connected = true;
-      conn->next_txn  = pkt_in.txn+1;
+      while (conn->next_seq < FP_INITIAL_LIMIT && !conn->fin_done) {
+        if (!fp_send_data(conn, data)) continue;
+      }
     }
     if (pkt_in.type == FP_ACK) {
       if (conn->cum * 1200 >= data->len && pkt_in.cum > conn->cum) return true;
