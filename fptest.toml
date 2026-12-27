@@ -9,3 +9,4 @@ send       = ["./build/fp_send",  "{host}", "{port}"]
 cases = ["3"]
 exclude-cases = []
 outdir = "reports"
+testee-memory-mb = 0

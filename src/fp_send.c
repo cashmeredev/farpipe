@@ -44,6 +44,7 @@ int main(int argc, char **argv)
   };
 
   fp_send(&conn, &data);
+  free(data.buffer);
 
   return 0;
 }

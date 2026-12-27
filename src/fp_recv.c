@@ -21,6 +21,7 @@ int main(int argc, char **argv)
   if (!fp_recv(&conn, port)) {
     return 1;
   }
+  free(conn.slots);
   // LISTEN END
   return 0;
 }
