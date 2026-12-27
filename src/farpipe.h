@@ -61,6 +61,7 @@ struct Fp_Connection
   uint32_t max_txn;
   uint32_t fin_done;
   uint32_t next_txn;
+  uint32_t next_seq;
   struct Fp_Slot *slots;
 };
 
@@ -402,13 +403,13 @@ static inline bool fp_send_data(
   )
 {
   uint8_t flags = 0;
-  uint8_t *payload = (data->buffer + conn->cum * 1200);
-  if (conn->cum * 1200 >= data->len) {
+  uint8_t *payload = (data->buffer + conn->next_seq * 1200);
+  if (conn->next_seq * 1200 >= data->len) {
     flags = FP_FIN;
     payload = 0;
   }
 
-  size_t len = flags ? 0 : data->len - conn->cum * 1200;
+  size_t len = flags ? 0 : data->len - conn->next_seq * 1200;
   if (len > 1200) {
     len = 1200;
   }
@@ -418,13 +419,14 @@ static inline bool fp_send_data(
     .conn_id     = conn->conn_id,
     .type        = FP_DATA,
     .flags       = flags,
-    .seq         = conn->cum,
+    .seq         = conn->next_seq,
     .txn         = conn->next_txn,
     .payload     = payload,
     .payload_len = len,
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
   conn->next_txn = conn->next_txn+1;
+  conn->next_seq = conn->next_seq+1;
   return true;
 }
 
