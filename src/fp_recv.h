@@ -19,6 +19,7 @@ struct Fp_Receiver
   struct Fp_Slot *slots;
   uint32_t cum;
   uint32_t max_txn;
+  uint32_t max_seq;
   bool fin_done;
 };
 
@@ -58,6 +59,9 @@ static void fp_conn_update(
     slot->used           = true;
     slot->len            = pkt->payload_len;
     slot->fin            = pkt->flags & FP_FIN;
+    if (pkt->seq > receiver->max_seq) {
+      receiver->max_seq = pkt->seq;
+    }
     memcpy(slot->buffer, pkt->payload, pkt->payload_len);
   }
 }
