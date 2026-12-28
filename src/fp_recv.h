@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include "fp_conn.h"
 
-#define FP_RECV_MAX_LIMIT 1025
+#define FP_RECV_MAX_LIMIT 1024
 
 struct Fp_Slot {
   size_t len;
