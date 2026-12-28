@@ -136,6 +136,17 @@ static bool fp_send_fin(struct Fp_Connection *conn) {
   return true;
 }
 
+static bool fp_send_probe(struct Fp_Connection *conn) {
+  struct Fp_Packet out = {
+    .version = FP_VERSION,
+    .type    = FP_PROBE_ACK,
+    .conn_id = conn->conn_id,
+    .txn     = conn->next_txn,
+  };
+  if (!fp_send_packet(conn, &out, conn->peer)) return false;
+  return true;
+}
+
 static bool fp_recv_init(struct Fp_Receiver *receiver, int port) {
   struct Fp_Connection *conn = &receiver->conn;
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -201,6 +212,9 @@ static void fp_recv_handle(
   if (pkt.type == FP_ACK && pkt.cum == 1) {
     receiver->fin_acked = true;
     receiver->linger_end = fp_now_ms() + 100;
+  }
+  if (pkt.type == FP_PROBE) {
+    if (!fp_send_probe(conn)) return;
   }
 }
 

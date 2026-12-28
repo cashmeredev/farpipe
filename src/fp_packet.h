@@ -11,6 +11,8 @@
 #define FP_SYNACK     2
 #define FP_DATA       3
 #define FP_ACK        4
+#define FP_PROBE      5
+#define FP_PROBE_ACK  6
 #define FP_FIN        1
 #define FP_HEADER_LEN 16
 #define FP_MAX_LINE   65507
