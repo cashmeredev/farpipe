@@ -52,11 +52,14 @@ static inline bool fp_send_packet(
   ) {
 
   uint8_t data[FP_HEADER_LEN + FP_MAX_PAYLOAD];
-  size_t len = 36;
+  size_t len = FP_HEADER_LEN;
   fp_packet_write(pkt, data);
   if (pkt->type == FP_DATA) {
     memcpy(data + FP_HEADER_LEN, pkt->payload, pkt->payload_len);
     len = FP_HEADER_LEN + pkt->payload_len;
+  }
+  if (pkt->type == FP_ACK) {
+    len = 36;
   }
   if (sendto(conn->socket, data, len, 0,
              (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {

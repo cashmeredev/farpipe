@@ -128,16 +128,9 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
       // TODO: Add logging system
       if (!fp_recv_syn(conn, pkt_in, client_addr)) continue;
     }
-    if (pkt_in.type == FP_DATA && !(pkt_in.flags & FP_FIN)) {
+    if (pkt_in.type == FP_DATA) {
       if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
       if (receiver->fin_done) return true;
-    }
-    if (pkt_in.flags & FP_FIN) {
-      if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
-      if (receiver->fin_done) return true;
-    }
-    else {
-      continue;
     }
   }
 }
