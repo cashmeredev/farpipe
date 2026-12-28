@@ -118,6 +118,19 @@ static bool fp_recv_data(
   return true;
 }
 
+static bool fp_send_fin(struct Fp_Connection *conn) {
+  struct Fp_Packet out = {
+    .version = FP_VERSION,
+    .type    = FP_DATA,
+    .flags   = FP_FIN,
+    .conn_id = conn->conn_id,
+    .txn     = conn->next_txn,
+  };
+  if (!fp_send_packet(conn, &out, conn->peer)) return false;
+  conn->next_txn = conn->next_txn+1;
+  return true;
+}
+
 static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
   struct Fp_Connection *conn = &receiver->conn;
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -158,18 +171,10 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
       keepalive_at = now + 1000;
     };
     uint8_t buffer[FP_MAX_LINE];
-    if (now >= next){
+    if (now >= next) {
       if (receiver->fin_done && !fin_acked) {
-        struct Fp_Packet out = {
-          .version = FP_VERSION,
-          .type    = FP_DATA,
-          .flags   = FP_FIN,
-          .conn_id = conn->conn_id,
-          .txn     = conn->next_txn,
-        };
-        if (!fp_send_packet(conn, &out, client_addr)) continue;
+        if (!fp_send_fin(conn)) continue;
         keepalive_at = now + 1000;
-        conn->next_txn = conn->next_txn+1;
         next = now + 200;
       }
     }
