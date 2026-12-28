@@ -141,30 +141,45 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
   int64_t next   = 0;
   bool fin_acked = false;
   int64_t linger_end = 0;
+  int64_t keepalive_at = 0;
   while (true) {
     int64_t now = fp_now_ms();
     if (fin_acked && now >= linger_end) return true;
+    if (conn->connected && now >= keepalive_at) {
+      struct Fp_Packet ack = {
+        .version = FP_VERSION,
+        .type    = FP_ACK,
+        .conn_id = conn->conn_id,
+        .cum     = receiver->cum,
+        .limit   = receiver->cum + FP_RECV_MAX_LIMIT,
+        .ack_txn = receiver->max_txn,
+      };
+      if (!fp_send_packet(conn, &ack, conn->peer)) continue;
+      keepalive_at = now + 1000;
+    };
     uint8_t buffer[FP_MAX_LINE];
     if (now >= next){
-
       if (receiver->fin_done && !fin_acked) {
         struct Fp_Packet out = {
           .version = FP_VERSION,
-          .type = FP_DATA,
-          .flags = FP_FIN,
+          .type    = FP_DATA,
+          .flags   = FP_FIN,
           .conn_id = conn->conn_id,
-          .txn = conn->next_txn,
+          .txn     = conn->next_txn,
         };
         if (!fp_send_packet(conn, &out, client_addr)) continue;
+        keepalive_at = now + 1000;
         conn->next_txn = conn->next_txn+1;
         next = now + 200;
       }
     }
     int timeout_ms = -1;
+    if (conn->connected)    timeout_ms = (int)(keepalive_at - now);
     if (receiver->fin_done) timeout_ms = (int)(next - now);
     if (fin_acked) timeout_ms = (int)(linger_end - now);
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, timeout_ms)) continue;
     if (pkt_in.type == FP_SYN) {
+      keepalive_at = fp_now_ms() + 1000;
       // TODO: Add logging system
       if (!fp_recv_syn(conn, pkt_in, client_addr)) continue;
     }
