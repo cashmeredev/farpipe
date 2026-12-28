@@ -138,12 +138,17 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
   // TODO: change it to it's own fn
   receiver->slots = calloc(1024, sizeof(*receiver->slots));
   if (!receiver->slots) return false;
-  int64_t next   = 0;
-  bool fin_acked = false;
-  int64_t linger_end = 0;
+  int64_t next         = 0;
+  bool fin_acked       = false;
+  int64_t linger_end   = 0;
   int64_t keepalive_at = 0;
+  int64_t idle_at      = 0;
   while (true) {
     int64_t now = fp_now_ms();
+    if (conn->connected && now >= idle_at) {
+      fprintf(stderr, "ERROR: connection timed out, no packet for 15 s!\n");
+      return false;
+    }
     if (fin_acked && now >= linger_end) return true;
     if (conn->connected && now >= keepalive_at) {
       struct Fp_Packet ack = {
@@ -178,6 +183,7 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     if (receiver->fin_done) timeout_ms = (int)(next - now);
     if (fin_acked) timeout_ms = (int)(linger_end - now);
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, timeout_ms)) continue;
+    idle_at = fp_now_ms() + 15000;
     if (pkt_in.type == FP_SYN) {
       keepalive_at = fp_now_ms() + 1000;
       // TODO: Add logging system
@@ -185,7 +191,7 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     }
     if (pkt_in.type == FP_DATA) {
       if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
-
+      keepalive_at = fp_now_ms() + 1000;
     }
     if (pkt_in.type == FP_ACK && pkt_in.cum == 1) {
       fin_acked = true;
