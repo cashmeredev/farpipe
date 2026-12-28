@@ -15,13 +15,14 @@ int main(int argc, char **argv)
   }
 
   in_port_t port = (in_port_t)atoi(argv[1]);
-  struct Fp_Connection conn = {0};
+  struct Fp_Receiver receiver = {0};
 
   // LISTEN START
-  if (!fp_recv(&conn, port)) {
+  if (!fp_recv(&receiver, port)) {
     return 1;
   }
-  free(conn.slots);
+  // TODO: add `fn fp_recv_free`
+  free(receiver.slots);
   // LISTEN END
   return 0;
 }

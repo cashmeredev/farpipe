@@ -11,6 +11,15 @@ struct Fp_Slot {
   uint8_t buffer[FP_MAX_PAYLOAD];
 };
 
+struct Fp_Receiver
+{
+  struct Fp_Connection conn;
+  struct Fp_Slot *slots;
+  uint32_t cum;
+  uint32_t max_txn;
+  bool fin_done;
+};
+
 // TODO: check if this function could be reused for fp_send
 static inline bool fp_recv_syn(
   struct Fp_Connection *conn,
@@ -34,68 +43,60 @@ static inline bool fp_recv_syn(
   return true;
 }
 
-static inline bool fp_conn_update(
-  struct Fp_Connection *conn,
+static void fp_conn_update(
+  struct Fp_Receiver *receiver,
   struct Fp_Packet *pkt
   )
 {
-  if (pkt->txn > conn->max_txn) {
-    conn->max_txn = pkt->txn;
+  if (pkt->txn > receiver->max_txn) {
+    receiver->max_txn = pkt->txn;
   }
-  if (conn->cum == pkt->seq) {
-    conn->cum = pkt->seq+1;
-    return true;
-  }
-  if (pkt->seq > conn->cum && pkt->seq < conn->cum + 1024) {
-    struct Fp_Slot *slot = &conn->slots[pkt->seq % 1024];
+  if (pkt->seq >= receiver->cum && pkt->seq < receiver->cum + 1024) {
+    struct Fp_Slot *slot = &receiver->slots[pkt->seq % 1024];
     slot->used           = true;
     slot->len            = pkt->payload_len;
     slot->fin            = pkt->flags & FP_FIN;
     memcpy(slot->buffer, pkt->payload, pkt->payload_len);
   }
-
-  return false;
 }
 
 static inline bool fp_recv_data(
-  struct Fp_Connection *conn,
+  struct Fp_Receiver *receiver,
   struct Fp_Packet pkt,
   struct sockaddr_in client_addr
   )
 {
+  struct Fp_Connection *conn = &receiver->conn;
   if (conn->conn_id != pkt.conn_id) return false;
-  bool update = fp_conn_update(conn, &pkt);
-  if (update && (pkt.flags & FP_FIN)) {
-    conn->fin_done = true;
-  }
-  if (update) fwrite(pkt.payload, 1, pkt.payload_len, stdout);
+  fp_conn_update(receiver, &pkt);
 
-  while (conn->slots[conn->cum % 1024].used) {
-    struct Fp_Slot *slot = &conn->slots[conn->cum % 1024];
+  while (receiver->slots[receiver->cum % 1024].used) {
+    struct Fp_Slot *slot = &receiver->slots[receiver->cum % 1024];
     fwrite(slot->buffer, 1, slot->len, stdout);
     if (slot->fin) {
-      conn->fin_done = true;
+      receiver->fin_done = true;
     }
     slot->used  = false;
-    conn->cum  += 1;
+    receiver->cum  += 1;
   }
 
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
     .type      = FP_ACK,
-    .cum       = conn->cum,
+    .cum       = receiver->cum,
     .txn       = pkt.txn,
     .limit     = 1025,
     .ack_delay = 0,
-    .ack_txn   = conn->max_txn,
+    .ack_txn   = receiver->max_txn,
     .nbits     = 0,
   };
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
 }
 
-static inline bool fp_recv(struct Fp_Connection *conn, int port) {
+static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
+  struct Fp_Connection *conn = &receiver->conn;
   int sock = socket(AF_INET, SOCK_DGRAM, 0);
   if (sock < 0) {
     perror("socket");
@@ -115,8 +116,8 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
   struct sockaddr_in client_addr;
   // NOTE: reserve temporary slots for data
   // TODO: change it to it's own fn
-  conn->slots = calloc(1024, sizeof(*conn->slots));
-  if (!conn->slots) return false;
+  receiver->slots = calloc(1024, sizeof(*receiver->slots));
+  if (!receiver->slots) return false;
   while (true) {
 
     uint8_t buffer[FP_MAX_LINE];
@@ -126,12 +127,12 @@ static inline bool fp_recv(struct Fp_Connection *conn, int port) {
       if (!fp_recv_syn(conn, pkt_in, client_addr)) continue;
     }
     if (pkt_in.type == FP_DATA && !(pkt_in.flags & FP_FIN)) {
-      if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
-      if (conn->fin_done) return true;
+      if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
+      if (receiver->fin_done) return true;
     }
     if (pkt_in.flags & FP_FIN) {
-      if (!fp_recv_data(conn, pkt_in, client_addr)) continue;
-      if (conn->fin_done) return true;
+      if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
+      if (receiver->fin_done) return true;
     }
     else {
       continue;
