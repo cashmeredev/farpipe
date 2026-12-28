@@ -29,7 +29,7 @@ struct Fp_Receiver
 };
 
 // TODO: check if this function could be reused for fp_send
-static inline bool fp_recv_syn(
+static bool fp_recv_syn(
   struct Fp_Connection *conn,
   struct Fp_Packet pkt,
   struct sockaddr_in client_addr
@@ -204,7 +204,7 @@ static void fp_recv_handle(
   }
 }
 
-static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
+static bool fp_recv(struct Fp_Receiver *receiver, int port) {
   struct Fp_Connection *conn = &receiver->conn;
   if (!fp_recv_init(receiver, port)) return false;
   struct Fp_Packet pkt_in;

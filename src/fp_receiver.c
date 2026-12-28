@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include "farpipe.h"
+#include "fp_recv.h"
 
 int main(int argc, char **argv)
 {

@@ -19,7 +19,6 @@ static int64_t fp_now_ms(void)
   timespec_get(&ts, TIME_UTC);
   return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
-#include "fp_recv.h"
 
 #define FP_INITIAL_LIMIT 1024
 
