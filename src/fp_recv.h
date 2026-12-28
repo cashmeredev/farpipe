@@ -138,13 +138,16 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
   // TODO: change it to it's own fn
   receiver->slots = calloc(1024, sizeof(*receiver->slots));
   if (!receiver->slots) return false;
-  int64_t next = 0;
+  int64_t next   = 0;
+  bool fin_acked = false;
+  int64_t linger_end = 0;
   while (true) {
     int64_t now = fp_now_ms();
+    if (fin_acked && now >= linger_end) return true;
     uint8_t buffer[FP_MAX_LINE];
     if (now >= next){
 
-      if (receiver->fin_done) {
+      if (receiver->fin_done && !fin_acked) {
         struct Fp_Packet out = {
           .version = FP_VERSION,
           .type = FP_DATA,
@@ -157,6 +160,7 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     }
     int timeout_ms = -1;
     if (receiver->fin_done) timeout_ms = (int)(next - now);
+    if (fin_acked) timeout_ms = (int)(linger_end - now);
     if (!fp_recv_packet(buffer, conn, &pkt_in, &client_addr, timeout_ms)) continue;
     if (pkt_in.type == FP_SYN) {
       // TODO: Add logging system
@@ -164,8 +168,12 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     }
     if (pkt_in.type == FP_DATA) {
       if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
+
     }
-    if (pkt_in.type == FP_ACK && pkt_in.cum == 1) return true;
+    if (pkt_in.type == FP_ACK && pkt_in.cum == 1) {
+      fin_acked = true;
+      linger_end = fp_now_ms() + 100;
+    }
   }
 }
 
