@@ -29,7 +29,7 @@ struct Fp_Packet
   uint32_t limit;
   uint32_t ack_txn;
   uint32_t ack_delay;
-  uint8_t nbits;
+  uint16_t nbits;
   const uint8_t *payload;
   size_t payload_len;
 };

@@ -59,7 +59,7 @@ static inline bool fp_send_packet(
     len = FP_HEADER_LEN + pkt->payload_len;
   }
   if (pkt->type == FP_ACK) {
-    len = 36;
+    len = 36 + pkt->nbits / 8;
   }
   if (sendto(conn->socket, data, len, 0,
              (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {

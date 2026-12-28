@@ -66,7 +66,7 @@ static void fp_conn_update(
   }
 }
 
-static inline bool fp_recv_data(
+static bool fp_recv_data(
   struct Fp_Receiver *receiver,
   struct Fp_Packet pkt,
   struct sockaddr_in client_addr
@@ -86,6 +86,11 @@ static inline bool fp_recv_data(
     receiver->cum  += 1;
   }
 
+  uint16_t nbits = 0;
+  if (receiver->max_seq > receiver->cum) {
+    nbits = (uint16_t)((receiver->max_seq - receiver->cum + 7) / 8 * 8);
+  }
+
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
@@ -95,7 +100,7 @@ static inline bool fp_recv_data(
     .limit     = receiver->cum + FP_RECV_MAX_LIMIT,
     .ack_delay = 0,
     .ack_txn   = receiver->max_txn,
-    .nbits     = 0,
+    .nbits     = nbits,
   };
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
