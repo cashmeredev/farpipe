@@ -156,9 +156,9 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
           .conn_id = conn->conn_id,
         };
         if (!fp_send_packet(conn, &out, client_addr)) continue;
-        return true;
       }
     }
+    if (pkt_in.type == FP_ACK && pkt_in.cum == 1) return true;
   }
 }
 
