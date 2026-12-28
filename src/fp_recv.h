@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include "fp_conn.h"
 
+#define FP_RECV_MAX_LIMIT 1025
+
 struct Fp_Slot {
   size_t len;
   bool   used;
@@ -86,7 +88,7 @@ static inline bool fp_recv_data(
     .type      = FP_ACK,
     .cum       = receiver->cum,
     .txn       = pkt.txn,
-    .limit     = 1025,
+    .limit     = receiver->cum + FP_RECV_MAX_LIMIT,
     .ack_delay = 0,
     .ack_txn   = receiver->max_txn,
     .nbits     = 0,
