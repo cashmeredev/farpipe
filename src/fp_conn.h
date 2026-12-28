@@ -59,6 +59,7 @@ static inline bool fp_send_packet(
     len = FP_HEADER_LEN + pkt->payload_len;
   }
   if (pkt->type == FP_ACK) {
+    memcpy(data + 36, pkt->payload, pkt->nbits / 8);
     len = 36 + pkt->nbits / 8;
   }
   if (sendto(conn->socket, data, len, 0,

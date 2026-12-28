@@ -91,6 +91,14 @@ static bool fp_recv_data(
     nbits = (uint16_t)((receiver->max_seq - receiver->cum + 7) / 8 * 8);
   }
 
+  uint8_t bitmap[128] = {0};
+  for (uint32_t i = 0; i < nbits; ++i) {
+    uint32_t seq = receiver->cum + 1 + i;
+    if (receiver->slots[seq % 1024].used) {
+      bitmap[i / 8] |= (uint8_t)(0x80 >> (i % 8));
+    }
+  }
+
   struct Fp_Packet pkt_out = {
     .conn_id   = pkt.conn_id,
     .version   = FP_VERSION,
@@ -101,6 +109,7 @@ static bool fp_recv_data(
     .ack_delay = 0,
     .ack_txn   = receiver->max_txn,
     .nbits     = nbits,
+    .payload   = bitmap,
   };
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   return true;
