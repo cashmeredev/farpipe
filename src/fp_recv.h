@@ -136,12 +136,13 @@ static bool fp_send_fin(struct Fp_Connection *conn) {
   return true;
 }
 
-static bool fp_send_probe(struct Fp_Connection *conn) {
+static bool fp_send_probe(struct Fp_Connection *conn, size_t size) {
   struct Fp_Packet out = {
     .version = FP_VERSION,
     .type    = FP_PROBE_ACK,
     .conn_id = conn->conn_id,
     .txn     = conn->next_txn,
+    .seq     = (uint32_t)size,
   };
   if (!fp_send_packet(conn, &out, conn->peer)) return false;
   return true;
@@ -214,7 +215,7 @@ static void fp_recv_handle(
     receiver->linger_end = fp_now_ms() + 100;
   }
   if (pkt.type == FP_PROBE) {
-    if (!fp_send_probe(conn)) return;
+    if (!fp_send_probe(conn, pkt.payload_len)) return;
   }
 }
 
