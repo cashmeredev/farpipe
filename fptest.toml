@@ -1,7 +1,7 @@
 [testee]
 tcp_echo   = ["./build/tcp_echo", "{port}"]
 udp_echo   = ["./build/udp_echo", "{port}"]
-recv       = ["./build/fp_recv",  "{port}"]
+recv       = ["./build/fp_receiver",  "{port}"]
 send       = ["./build/fp_send",  "{host}", "{port}"]
 # send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
 

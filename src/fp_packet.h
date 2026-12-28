@@ -1,3 +1,5 @@
+#ifndef FP_PACKET_H
+#define FP_PACKET_H
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -87,3 +89,4 @@ static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_P
   if (pkt->version != FP_VERSION) return false;
   return true;
 }
+#endif
