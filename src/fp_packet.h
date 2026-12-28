@@ -34,6 +34,12 @@ struct Fp_Packet
   size_t payload_len;
 };
 
+static inline void fp_put16(uint8_t *buffer, uint16_t value)
+{
+  uint16_t net = htons(value);
+  memcpy(buffer, &net, sizeof(net));
+}
+
 /* 4 bytes in network byte order into buffer */
 static inline void fp_put32(uint8_t *buffer, uint32_t value)
 {
@@ -56,9 +62,7 @@ static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
   data[1] = pkt->type;
   data[2] = pkt->flags;
   data[3] = pkt->reserved;
-  // NOTE: this is for nbits, change later!!
-  data[32] = 0;
-  data[33] = 0;
+  fp_put16(data + 32, pkt->nbits);
   data[34] = 0;
   data[35] = 0;
   fp_put32(data + 4, pkt->conn_id);
