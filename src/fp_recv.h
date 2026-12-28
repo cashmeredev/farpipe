@@ -148,7 +148,16 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     }
     if (pkt_in.type == FP_DATA) {
       if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
-      if (receiver->fin_done) return true;
+      if (receiver->fin_done) {
+        struct Fp_Packet out = {
+          .version = FP_VERSION,
+          .type = FP_DATA,
+          .flags = FP_FIN,
+          .conn_id = conn->conn_id,
+        };
+        if (!fp_send_packet(conn, &out, client_addr)) continue;
+        return true;
+      }
     }
   }
 }
