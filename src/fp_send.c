@@ -8,6 +8,7 @@
 #include <sys/random.h>
 
 #include "farpipe.h"
+#include "fp_send.h"
 
 // TODO: read and pass stdin data
 int main(int argc, char **argv)
