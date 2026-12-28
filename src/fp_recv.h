@@ -66,10 +66,39 @@ static void fp_conn_update(
   }
 }
 
+static bool fp_send_ack(struct Fp_Receiver *receiver) {
+  struct Fp_Connection *conn = &receiver->conn;
+
+  uint16_t nbits = 0;
+  if (receiver->max_seq > receiver->cum) {
+    nbits = (uint16_t)((receiver->max_seq - receiver->cum + 7) / 8 * 8);
+  }
+
+  uint8_t bitmap[128] = {0};
+  for (uint32_t i = 0; i < nbits; ++i) {
+    uint32_t seq = receiver->cum + 1 + i;
+    if (receiver->slots[seq % 1024].used) {
+      bitmap[i / 8] |= (uint8_t)(0x80 >> (i % 8));
+    }
+  }
+  struct Fp_Packet pkt_out = {
+    .conn_id   = conn->conn_id,
+    .version   = FP_VERSION,
+    .type      = FP_ACK,
+    .cum       = receiver->cum,
+    .limit     = receiver->cum + FP_RECV_MAX_LIMIT,
+    .ack_delay = 0,
+    .ack_txn   = receiver->max_txn,
+    .nbits     = nbits,
+    .payload   = bitmap,
+  };
+  if (!fp_send_packet(conn, &pkt_out, conn->peer)) return false;
+  return true;
+}
+
 static bool fp_recv_data(
   struct Fp_Receiver *receiver,
-  struct Fp_Packet pkt,
-  struct sockaddr_in client_addr
+  struct Fp_Packet pkt
   )
 {
   struct Fp_Connection *conn = &receiver->conn;
@@ -85,33 +114,7 @@ static bool fp_recv_data(
     slot->used  = false;
     receiver->cum  += 1;
   }
-
-  uint16_t nbits = 0;
-  if (receiver->max_seq > receiver->cum) {
-    nbits = (uint16_t)((receiver->max_seq - receiver->cum + 7) / 8 * 8);
-  }
-
-  uint8_t bitmap[128] = {0};
-  for (uint32_t i = 0; i < nbits; ++i) {
-    uint32_t seq = receiver->cum + 1 + i;
-    if (receiver->slots[seq % 1024].used) {
-      bitmap[i / 8] |= (uint8_t)(0x80 >> (i % 8));
-    }
-  }
-
-  struct Fp_Packet pkt_out = {
-    .conn_id   = pkt.conn_id,
-    .version   = FP_VERSION,
-    .type      = FP_ACK,
-    .cum       = receiver->cum,
-    .txn       = pkt.txn,
-    .limit     = receiver->cum + FP_RECV_MAX_LIMIT,
-    .ack_delay = 0,
-    .ack_txn   = receiver->max_txn,
-    .nbits     = nbits,
-    .payload   = bitmap,
-  };
-  if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
+  if (!fp_send_ack(receiver)) return false;
   return true;
 }
 
@@ -151,15 +154,7 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
     }
     if (fin_acked && now >= linger_end) return true;
     if (conn->connected && now >= keepalive_at) {
-      struct Fp_Packet ack = {
-        .version = FP_VERSION,
-        .type    = FP_ACK,
-        .conn_id = conn->conn_id,
-        .cum     = receiver->cum,
-        .limit   = receiver->cum + FP_RECV_MAX_LIMIT,
-        .ack_txn = receiver->max_txn,
-      };
-      if (!fp_send_packet(conn, &ack, conn->peer)) continue;
+      if (!fp_send_ack(receiver)) continue;
       keepalive_at = now + 1000;
     };
     uint8_t buffer[FP_MAX_LINE];
@@ -190,7 +185,7 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
       if (!fp_recv_syn(conn, pkt_in, client_addr)) continue;
     }
     if (pkt_in.type == FP_DATA) {
-      if (!fp_recv_data(receiver, pkt_in, client_addr)) continue;
+      if (!fp_recv_data(receiver, pkt_in)) continue;
       keepalive_at = fp_now_ms() + 1000;
     }
     if (pkt_in.type == FP_ACK && pkt_in.cum == 1) {
