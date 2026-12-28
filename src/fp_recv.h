@@ -153,8 +153,10 @@ static inline bool fp_recv(struct Fp_Receiver *receiver, int port) {
           .type = FP_DATA,
           .flags = FP_FIN,
           .conn_id = conn->conn_id,
+          .txn = conn->next_txn,
         };
         if (!fp_send_packet(conn, &out, client_addr)) continue;
+        conn->next_txn = conn->next_txn+1;
         next = now + 200;
       }
     }
