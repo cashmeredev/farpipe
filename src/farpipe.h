@@ -13,6 +13,12 @@
 #include <unistd.h>
 #include "fp_packet.h"
 #include "fp_conn.h"
+static int64_t fp_now_ms(void)
+{
+  struct timespec ts;
+  timespec_get(&ts, TIME_UTC);
+  return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
 #include "fp_recv.h"
 
 #define FP_INITIAL_LIMIT 1024
@@ -26,13 +32,6 @@ struct Fp_Data {
   uint8_t *buffer;
   size_t len;
 };
-
-static inline int64_t fp_now_ms(void)
-{
-  struct timespec ts;
-  timespec_get(&ts, TIME_UTC);
-  return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
 
 static inline bool fp_read_stdin(struct Fp_Data *data)
 {
