@@ -34,7 +34,7 @@ struct Fp_Packet
   size_t payload_len;
 };
 
-static inline void fp_put16(uint8_t *buffer, uint16_t value)
+static void fp_put16(uint8_t *buffer, uint16_t value)
 {
   uint16_t net = htons(value);
   memcpy(buffer, &net, sizeof(net));
