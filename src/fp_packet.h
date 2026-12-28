@@ -6,16 +6,17 @@
 #include <string.h>
 #include <arpa/inet.h>
 
-#define FP_VERSION    1
-#define FP_SYN        1
-#define FP_SYNACK     2
-#define FP_DATA       3
-#define FP_ACK        4
-#define FP_PROBE      5
-#define FP_PROBE_ACK  6
-#define FP_FIN        1
-#define FP_HEADER_LEN 16
-#define FP_MAX_LINE   65507
+#define FP_VERSION      1
+#define FP_SYN          1
+#define FP_SYNACK       2
+#define FP_DATA         3
+#define FP_ACK          4
+#define FP_PROBE        5
+#define FP_PROBE_ACK    6
+#define FP_FIN          1
+#define FP_HEADER_LEN   16
+#define FP_ACK_BODY_LEN 20
+#define FP_MAX_LINE     65507
 #define FP_MAX_PAYLOAD 1456
 
 struct Fp_Packet
@@ -40,6 +41,12 @@ static void fp_put16(uint8_t *buffer, uint16_t value)
 {
   uint16_t net = htons(value);
   memcpy(buffer, &net, sizeof(net));
+}
+
+static uint16_t fp_get16(const uint8_t *buffer) {
+  uint16_t net;
+  memcpy(&net, buffer, sizeof(net));
+  return ntohs(net);
 }
 
 /* 4 bytes in network byte order into buffer */
@@ -77,7 +84,7 @@ static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
 }
 
 /* 16 header bytes of the datagram -> struct Fp_Packet; false if too short or wrong version */
-static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_Packet *pkt)
+static bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_Packet *pkt)
 {
   if (len < FP_HEADER_LEN) return false;
 
@@ -88,11 +95,21 @@ static inline bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_P
   pkt->conn_id      = fp_get32(buffer + 4);
   pkt->seq          = fp_get32(buffer + 8);
   pkt->txn          = fp_get32(buffer + 12);
-  pkt->cum          = fp_get32(buffer + 16);
   pkt->payload      = buffer + FP_HEADER_LEN;
   pkt->payload_len  = len - FP_HEADER_LEN;
 
   if (pkt->version != FP_VERSION) return false;
+  if (pkt->type == FP_ACK) {
+    if (len < FP_HEADER_LEN + FP_ACK_BODY_LEN) return false;
+    pkt->cum       = fp_get32(buffer + 16);
+    pkt->limit     = fp_get32(buffer + 20);
+    pkt->ack_txn   = fp_get32(buffer + 24);
+    pkt->ack_delay = fp_get32(buffer + 28);
+    pkt->nbits     = fp_get16(buffer + 32);
+    if (len < FP_HEADER_LEN + FP_ACK_BODY_LEN + pkt->nbits / 8) return false;
+    pkt->payload     = buffer + FP_HEADER_LEN + FP_ACK_BODY_LEN;
+    pkt->payload_len = pkt->nbits / 8;
+  }
   return true;
 }
 #endif
