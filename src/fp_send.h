@@ -139,7 +139,10 @@ static bool fp_send_data(
 
   if (sender->rate != 0) {
     int64_t duration_us = (int64_t)((FP_HEADER_LEN + len) * 8 * 1000000 / sender->rate);
-    sender->send_at_us = fp_now_us() + duration_us;
+    if (sender->send_at_us == 0) {
+      sender->send_at_us = fp_now_us();
+    }
+    sender->send_at_us += duration_us;
   }
 
   conn->next_send_no = conn->next_send_no+1;

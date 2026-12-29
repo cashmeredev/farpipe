@@ -3,10 +3,10 @@ tcp_echo   = ["./build/tcp_echo", "{port}"]
 udp_echo   = ["./build/udp_echo", "{port}"]
 recv       = ["./build/fp_receiver",  "{port}"]
 send       = ["./build/fp_send",  "{host}", "{port}"]
-# send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
+send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
 
 [run]
-cases = ["5.7"]
+cases = ["6.1"]
 exclude-cases = []
 outdir = "reports"
 testee-memory-mb = 0
