@@ -171,6 +171,7 @@ static void fp_send_handle(
       conn->connected   = true;
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
     }
+    if (pkt.ack.send_no >= conn->next_send_no) return;
 
     if (sender->fin.sent && pkt.ack.missing_packet_no == sender->next_packet_no) {
       sender->fin.acked = true;
