@@ -124,6 +124,7 @@ static void fp_send_handle(
     }
   }
   if (pkt.type == FP_ACK) {
+    conn->connected = true;
     if (sender->fin_done && pkt.cum == sender->next_seq) {
       sender->fin_acked = true;
       return;
