@@ -23,6 +23,7 @@ struct Fp_Sender {
   bool fin_acked;
   int64_t next;
   int64_t retry;
+  int64_t start;
 };
 
 struct Fp_Sent {
@@ -170,6 +171,15 @@ static bool fp_send_due(
   return true;
 }
 
+static int fp_send_timeout(
+  struct Fp_Sender *sender,
+  int64_t now
+  )
+{
+  int64_t wake = sender->next < sender->start + FP_CONNECT_TIMEOUT_MS ? sender->next : sender->start + FP_CONNECT_TIMEOUT_MS;
+  return (int)(wake - now);
+}
+
 static inline bool fp_send(
   struct Fp_Sender *sender,
   struct Fp_Data *data
@@ -177,24 +187,24 @@ static inline bool fp_send(
 {
 
   struct Fp_Connection *conn = &sender->conn;
-  int64_t start = fp_now_ms();
+  sender->start = fp_now_ms();
   sender->retry = FP_SYN_RETRY_FIRST_MS;
-  sender->next  = start;
+  sender->next  = sender->start;
   struct Fp_Packet pkt_in;
 
   while (true) {
 
     int64_t now   = fp_now_ms();
 
-    if (now - start >= FP_CONNECT_TIMEOUT_MS) {
+    if (now - sender->start >= FP_CONNECT_TIMEOUT_MS) {
       fprintf(stderr, "ERROR: connection to server timed out!\n");
       return false;
     }
 
     if (!fp_send_due(sender, data, now)) continue;
-    int64_t wake = sender->next < start + FP_CONNECT_TIMEOUT_MS ? sender->next : start + FP_CONNECT_TIMEOUT_MS;
+    int timeout_ms = fp_send_timeout(sender, now);
     uint8_t buffer[FP_MAX_LINE];
-    if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
+    if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, timeout_ms)) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     fp_send_handle(sender, data, pkt_in);
     if (sender->fin_acked) return true;
