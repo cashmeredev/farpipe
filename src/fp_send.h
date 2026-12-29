@@ -157,9 +157,17 @@ static bool fp_send_data(
 }
 
 
-static bool fp_send_is_lost(struct Fp_Sender *sender, struct Fp_Packet pkt) {
-  if (sender->missing_packet_no >= sender->next_packet_no) return false;
-  struct Fp_Sent *sent = &sender->sent[sender->missing_packet_no];
+static bool fp_send_is_acked(struct Fp_Packet pkt, uint32_t packet_no) {
+  if (packet_no < pkt.ack.missing_packet_no) return true;
+  if (packet_no == pkt.ack.missing_packet_no) return false;
+  uint32_t bit = packet_no - pkt.ack.missing_packet_no - 1;
+  if (bit >= pkt.ack.bitmap_bits) return false;
+  return (pkt.ack.bitmap[bit / 8] & (0x80 >> (bit % 8))) != 0;
+}
+
+static bool fp_send_is_lost(struct Fp_Sender *sender, struct Fp_Packet pkt, uint32_t packet_no) {
+  if (fp_send_is_acked(pkt, packet_no)) return false;
+  struct Fp_Sent *sent = &sender->sent[packet_no];
   return pkt.ack.send_no >= sent->send_no + 3;
 }
 
@@ -212,8 +220,10 @@ static void fp_send_handle(
     sender->missing_packet_no = pkt.ack.missing_packet_no;
     sender->limit             = pkt.ack.limit;
 
-    if (fp_send_is_lost(sender, pkt)) {
-      fp_send_data(sender, data, sender->missing_packet_no);
+    for (uint32_t packet_no = sender->missing_packet_no; packet_no < sender->next_packet_no; ++packet_no) {
+      if (fp_send_is_lost(sender, pkt, packet_no)) {
+        fp_send_data(sender, data, packet_no);
+      }
     }
 
     while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
