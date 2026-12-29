@@ -17,6 +17,7 @@ struct Fp_Data {
 struct Fp_Sender {
   struct Fp_Connection conn;
   struct Fp_Sent *sent;
+  struct Fp_Incoming incoming;
   uint32_t missing_packet_no;
   uint32_t next_packet_no;
   uint32_t limit;
@@ -160,6 +161,9 @@ static void fp_send_handle(
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
+  }
+  if (pkt.type == FP_DATA) {
+    fp_recv_data(conn, &sender->incoming, pkt);
   }
   if (pkt.type == FP_ACK) {
 

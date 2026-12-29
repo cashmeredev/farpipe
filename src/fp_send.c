@@ -40,6 +40,12 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  sender.incoming.slots = calloc(1024, sizeof(*sender.incoming.slots));
+  if (!sender.incoming.slots) {
+    free(sender.sent);
+    return 1;
+  }
+
   if (!fp_connect(&sender.conn, &server)) {
     return 1;
   }
@@ -53,11 +59,13 @@ int main(int argc, char **argv)
   if (!fp_send(&sender, &data)) {
     free(data.buffer);
     free(sender.sent);
+    free(sender.incoming.slots);
     return 1;
   }
 
   free(data.buffer);
   free(sender.sent);
+  free(sender.incoming.slots);
 
   return 0;
 }
