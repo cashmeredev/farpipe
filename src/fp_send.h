@@ -181,7 +181,7 @@ static int fp_send_timeout(
   return (int)(wake - now);
 }
 
-static inline bool fp_send(
+static bool fp_send(
   struct Fp_Sender *sender,
   struct Fp_Data *data
   )
