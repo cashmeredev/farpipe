@@ -12,10 +12,7 @@ struct Fp_Connection
   uint32_t conn_id;
   struct sockaddr_in peer;
   int socket;
-  uint32_t cum;
-  uint32_t fin_done;
   uint32_t next_txn;
-  uint32_t next_seq;
 };
 
 static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b)

@@ -14,6 +14,13 @@ struct Fp_Data {
   size_t len;
 };
 
+struct Fp_Sender {
+  struct Fp_Connection conn;
+  uint32_t cum;
+  uint32_t next_seq;
+  bool fin_done;
+};
+
 static bool fp_read_stdin(struct Fp_Data *data)
 {
   size_t cap = FP_MAX_PAYLOAD;
@@ -47,11 +54,12 @@ static bool fp_read_stdin(struct Fp_Data *data)
 }
 
 static bool fp_send_data(
-  struct Fp_Connection *conn,
+  struct Fp_Sender *sender,
   struct Fp_Data *data,
   uint32_t seq
   )
 {
+  struct Fp_Connection *conn = &sender->conn;
   uint8_t flags = 0;
   uint8_t *payload = (data->buffer + seq * 1200);
   if (seq * 1200 >= data->len) {
@@ -76,17 +84,18 @@ static bool fp_send_data(
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
   conn->next_txn = conn->next_txn+1;
-  if (seq == conn->next_seq) conn->next_seq = conn->next_seq+1;
-  if (flags & FP_FIN) conn->fin_done = true;
+  if (seq == sender->next_seq) sender->next_seq = sender->next_seq+1;
+  if (flags & FP_FIN) sender->fin_done = true;
   return true;
 }
 
 static inline bool fp_send(
-  struct Fp_Connection *conn,
+  struct Fp_Sender *sender,
   struct Fp_Data *data
   )
 {
 
+  struct Fp_Connection *conn = &sender->conn;
   int64_t start = fp_now_ms();
   int64_t retry = FP_SYN_RETRY_FIRST_MS;
   int64_t next  = start;
@@ -119,8 +128,8 @@ static inline bool fp_send(
           retry = FP_MAX_RETRY_MS;
         }
       } else {
-        for (uint32_t seq = conn->cum; seq < conn->next_seq; seq++) {
-          fp_send_data(conn, data, seq);
+        for (uint32_t seq = sender->cum; seq < sender->next_seq; seq++) {
+          fp_send_data(sender, data, seq);
         }
         next = now + 200;
       }
@@ -131,15 +140,15 @@ static inline bool fp_send(
     if (pkt_in.conn_id != conn->conn_id) continue;
     if (pkt_in.type == FP_SYNACK) {
       conn->connected = true;
-      while (conn->next_seq < FP_INITIAL_LIMIT && !conn->fin_done) {
-        if (!fp_send_data(conn, data, conn->next_seq)) continue;
+      while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
+        if (!fp_send_data(sender, data, sender->next_seq)) continue;
       }
     }
     if (pkt_in.type == FP_ACK) {
-      if (conn->fin_done && pkt_in.cum == conn->next_seq) return true;
-      conn->cum = pkt_in.cum;
-      while (conn->next_seq < FP_INITIAL_LIMIT && !conn->fin_done) {
-        if (!fp_send_data(conn, data, conn->next_seq)) break;
+      if (sender->fin_done && pkt_in.cum == sender->next_seq) return true;
+      sender->cum = pkt_in.cum;
+      while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
+        if (!fp_send_data(sender, data, sender->next_seq)) break;
       }
     }
   }

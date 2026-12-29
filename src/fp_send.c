@@ -33,18 +33,18 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  struct Fp_Connection conn = {0};
-  if (!fp_connect(&conn, &server)) {
+  struct Fp_Sender sender = {0};
+  if (!fp_connect(&sender.conn, &server)) {
     return 1;
   }
   // CONNECT END
   // TODO: add fn to set random conn_id
-  if (getrandom(&conn.conn_id, sizeof(conn.conn_id), 0) != (ssize_t) sizeof(conn.conn_id)) {
+  if (getrandom(&sender.conn.conn_id, sizeof(&sender.conn.conn_id), 0) != (ssize_t) sizeof(&sender.conn.conn_id)) {
     fprintf(stderr, "ERROR: could not set random conn_id!\n");
     return 1;
   };
 
-  fp_send(&conn, &data);
+  fp_send(&sender, &data);
   free(data.buffer);
 
   return 0;
