@@ -118,6 +118,13 @@ static bool fp_send_data(
   return true;
 }
 
+
+static bool fp_send_is_lost(struct Fp_Sender *sender, struct Fp_Packet pkt) {
+  if (sender->missing_packet_no >= sender->next_packet_no) return false;
+  struct Fp_Sent *sent = &sender->sent[sender->missing_packet_no];
+  return pkt.ack.send_no >= sent->send_no + 3;
+}
+
 // retransmission timeout
 static int64_t fp_send_rto(struct Fp_Sender *sender) {
   if (sender->round_trip.average == 0) return 200;
@@ -153,6 +160,9 @@ static void fp_send_handle(
       return;
     };
     sender->missing_packet_no = pkt.ack.missing_packet_no;
+    if (fp_send_is_lost(sender, pkt)) {
+      fp_send_data(sender, data, sender->missing_packet_no);
+    }
     while (sender->next_packet_no < FP_INITIAL_LIMIT && !sender->fin.sent) {
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
