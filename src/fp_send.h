@@ -19,6 +19,7 @@ struct Fp_Sender {
   struct Fp_Sent *sent;
   uint32_t missing_packet_no;
   uint32_t next_packet_no;
+  uint32_t limit;
   int64_t resend_at;
   uint32_t timeouts;
   struct {
@@ -151,25 +152,31 @@ static void fp_send_handle(
     conn->connected = true;
     sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
     sender->round_trip.variation = sender->round_trip.average / 2;
-    while (sender->next_packet_no < FP_INITIAL_LIMIT && !sender->fin.sent) {
+    while (sender->next_packet_no < sender->limit && !sender->fin.sent) {
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
   if (pkt.type == FP_ACK) {
+
     if (!conn->connected) {
       conn->connected   = true;
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
     }
+
     if (sender->fin.sent && pkt.ack.missing_packet_no == sender->next_packet_no) {
       sender->fin.acked = true;
       return;
     };
+
     sender->missing_packet_no = pkt.ack.missing_packet_no;
+    sender->limit             = pkt.ack.limit;
+
     if (fp_send_is_lost(sender, pkt)) {
       fp_send_data(sender, data, sender->missing_packet_no);
     }
-    while (sender->next_packet_no < FP_INITIAL_LIMIT && !sender->fin.sent) {
+
+    while (sender->next_packet_no < sender->limit && !sender->fin.sent) {
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
@@ -233,6 +240,7 @@ static bool fp_send(
   )
 {
   struct Fp_Connection *conn = &sender->conn;
+  sender->limit              = FP_INITIAL_LIMIT;
   sender->connect.started_at = fp_now_ms();
   sender->connect.retry_wait = FP_SYN_RETRY_FIRST_MS;
   sender->connect.retry_at   = sender->connect.started_at;
