@@ -12,6 +12,22 @@
 #include <unistd.h>
 #include "fp_packet.h"
 #include "fp_conn.h"
+
+struct Fp_Slot {
+  size_t len;
+  bool   used;
+  bool   fin;
+  uint8_t buffer[FP_MAX_PAYLOAD];
+};
+
+struct Fp_Incoming {
+  struct Fp_Slot *slots;
+  uint32_t missing_packet_no;
+  uint32_t highest_send_no;
+  uint32_t highest_packet_no;
+  bool fin_done;
+};
+
 static int64_t fp_now_ms(void)
 {
   struct timespec ts;

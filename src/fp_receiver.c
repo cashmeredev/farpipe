@@ -23,7 +23,7 @@ int main(int argc, char **argv)
     return 1;
   }
   // TODO: add `fn fp_recv_free`
-  free(receiver.slots);
+  free(receiver.incoming.slots);
   // LISTEN END
   return 0;
 }
