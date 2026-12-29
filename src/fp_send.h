@@ -115,10 +115,13 @@ static uint64_t fp_send_best_rate(struct Fp_Sender *sender) {
   return best;
 }
 
+static uint64_t fp_send_fits_in_pipe(struct Fp_Sender *sender) {
+  return fp_send_best_rate(sender) / 8 * (uint64_t)sender->round_trip.shortest_us / 1000000;
+}
+
 static bool fp_send_in_flight_is_full(struct Fp_Sender *sender) {
   if (!sender->measure_rate) return false;
-  uint64_t fits_in_pipe = fp_send_best_rate(sender) / 8 * (uint64_t)sender->round_trip.shortest_us / 1000000;
-  uint64_t allowed      = 2 * fits_in_pipe;
+  uint64_t allowed = 2 * fp_send_fits_in_pipe(sender);
   if (allowed < 4 * FP_FULL_PACKET) allowed = 4 * FP_FULL_PACKET;
   return (uint64_t)sender->in_flight * FP_FULL_PACKET >= allowed;
 }
@@ -252,10 +255,17 @@ static void fp_send_count_delivered(struct Fp_Sender *sender, struct Fp_Packet p
 
 static const uint32_t FP_PROBE_PERCENT[8] = {125, 75, 100, 100, 100, 100, 100, 100};
 
+static bool fp_send_probe_step_is_over(struct Fp_Sender *sender, int64_t now_us) {
+  if (FP_PROBE_PERCENT[sender->probe.step] < 100) {
+    return (uint64_t)sender->in_flight * FP_FULL_PACKET <= fp_send_fits_in_pipe(sender);
+  }
+  return now_us - sender->probe.started_at_us >= sender->round_trip.shortest_us;
+}
+
 static void fp_send_set_rate(struct Fp_Sender *sender) {
   if (!sender->measure_rate) return;
   int64_t now_us = fp_now_us();
-  if (now_us - sender->probe.started_at_us >= sender->round_trip.shortest_us) {
+  if (fp_send_probe_step_is_over(sender, now_us)) {
     sender->probe.step          = (sender->probe.step + 1) % 8;
     sender->probe.started_at_us = now_us;
   }
