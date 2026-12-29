@@ -20,6 +20,7 @@ struct Fp_Sender {
   uint32_t missing_packet_no;
   uint32_t next_packet_no;
   int64_t resend_at;
+  uint32_t timeouts;
   struct {
     int64_t started_at;
     int64_t retry_at;
@@ -127,9 +128,11 @@ static bool fp_send_is_lost(struct Fp_Sender *sender, struct Fp_Packet pkt) {
 
 // retransmission timeout
 static int64_t fp_send_rto(struct Fp_Sender *sender) {
-  if (sender->round_trip.average == 0) return 200;
-  int64_t rto = sender->round_trip.average + 4 * sender->round_trip.variation + 2;
-  if (rto < 200) return 200;
+  int64_t rto = 200; // initial start value
+  if (sender->round_trip.average != 0) {
+    rto = sender->round_trip.average + 4 * sender->round_trip.variation + 2;
+    if (rto < 200 ) rto = 200;
+  };
   return rto;
 }
 
