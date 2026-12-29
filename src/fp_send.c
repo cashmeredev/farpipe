@@ -13,22 +13,32 @@
 // TODO: read and pass stdin data
 int main(int argc, char **argv)
 {
-  if (argc != 3) {
+  const char *host;
+  in_port_t port;
+  if (argc == 3) {
     // NOTE: host is argv[1]
-    fprintf(stderr, "usage: %s <host> <port> < input\n", argv[0]);
+    host = argv[1];
+    port = (in_port_t)atoi(argv[2]);
+  }
+  else if (argc == 5) {
+    /* const int rate = argv[2]; */
+    host = argv[3];
+    port = (in_port_t)atoi(argv[4]);
+  }
+  else {
+    fprintf(stderr, "usage: %s --rate <RATE> <host> <port> < input\n", argv[0]);
     return 1;
   }
   struct Fp_Data data;
   if (!fp_read_stdin(&data)) return 1;
 
-  in_port_t port = (in_port_t)atoi(argv[2]);
 
   struct sockaddr_in server = {
     .sin_family = AF_INET,
     .sin_port   = htons(port),
   };
 
-  if (inet_pton(AF_INET, argv[1], &server.sin_addr) != 1) {
+  if (inet_pton(AF_INET, host, &server.sin_addr) != 1) {
     fprintf(stderr, "invalid address: %s\n", argv[1]);
     return 1;
   }
