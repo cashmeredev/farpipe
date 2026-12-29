@@ -34,18 +34,26 @@ int main(int argc, char **argv)
   }
 
   struct Fp_Sender sender = {0};
+  sender.sent = calloc(data.len / 1200 + 2, sizeof(*sender.sent));
+  if (!sender.sent) {
+    free(sender.sent);
+    return 1;
+  }
+
   if (!fp_connect(&sender.conn, &server)) {
     return 1;
   }
   // CONNECT END
   // TODO: add fn to set random conn_id
-  if (getrandom(&sender.conn.conn_id, sizeof(&sender.conn.conn_id), 0) != (ssize_t) sizeof(&sender.conn.conn_id)) {
+  if (getrandom(&sender.conn.conn_id, sizeof(sender.conn.conn_id), 0) != (ssize_t) sizeof(sender.conn.conn_id)) {
     fprintf(stderr, "ERROR: could not set random conn_id!\n");
     return 1;
   };
 
   fp_send(&sender, &data);
+
   free(data.buffer);
+  free(sender.sent);
 
   return 0;
 }

@@ -16,9 +16,18 @@ struct Fp_Data {
 
 struct Fp_Sender {
   struct Fp_Connection conn;
+  struct Fp_Sent *sent;
   uint32_t cum;
   uint32_t next_seq;
   bool fin_done;
+};
+
+struct Fp_Sent {
+  size_t offset;
+  size_t len;
+  uint32_t txn;
+  int64_t sent_at;
+  bool acked;
 };
 
 static bool fp_read_stdin(struct Fp_Data *data)
@@ -83,6 +92,13 @@ static bool fp_send_data(
     .payload_len = len,
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
+
+  struct Fp_Sent *sent = &sender->sent[seq];
+  sent->offset  = seq * 1200;
+  sent->len     = len;
+  sent->txn     = pkt.txn;
+  sent->sent_at = fp_now_ms();
+
   conn->next_txn = conn->next_txn+1;
   if (seq == sender->next_seq) sender->next_seq = sender->next_seq+1;
   if (flags & FP_FIN) sender->fin_done = true;
