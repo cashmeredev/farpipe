@@ -21,6 +21,8 @@ struct Fp_Sender {
   uint32_t next_seq;
   bool fin_done;
   bool fin_acked;
+  int64_t next;
+  int64_t retry;
 };
 
 struct Fp_Sent {
@@ -133,6 +135,41 @@ static void fp_send_handle(
   return;
 }
 
+static bool fp_send_due(
+  struct Fp_Sender *sender,
+  struct Fp_Data *data,
+  int64_t now
+  )
+{
+  struct Fp_Connection *conn = &sender->conn;
+  struct Fp_Packet pkt = {
+    .version  = FP_VERSION,
+    .type     = FP_SYN,
+    .conn_id  = conn->conn_id,
+  };
+
+  if (now >= sender->next) {
+    if (!conn->connected) {
+      // send the first pkt here to recv
+      if (!fp_send_packet(conn, &pkt, conn->peer)) {
+        // NOTE: check when to break the loop
+        fprintf(stderr, "ERROR: could not send data!\n");
+      };
+      sender->next  = now + sender->retry;
+      sender->retry = sender->retry * 2;
+      if (sender->retry > FP_MAX_RETRY_MS) {
+        sender->retry = FP_MAX_RETRY_MS;
+      }
+    } else {
+      for (uint32_t seq = sender->cum; seq < sender->next_seq; seq++) {
+        fp_send_data(sender, data, seq);
+      }
+      sender->next = now + 200;
+    }
+  }
+  return true;
+}
+
 static inline bool fp_send(
   struct Fp_Sender *sender,
   struct Fp_Data *data
@@ -141,14 +178,9 @@ static inline bool fp_send(
 
   struct Fp_Connection *conn = &sender->conn;
   int64_t start = fp_now_ms();
-  int64_t retry = FP_SYN_RETRY_FIRST_MS;
-  int64_t next  = start;
+  sender->retry = FP_SYN_RETRY_FIRST_MS;
+  sender->next  = start;
   struct Fp_Packet pkt_in;
-  struct Fp_Packet pkt_out = {
-    .version  = FP_VERSION,
-    .type     = FP_SYN,
-    .conn_id  = conn->conn_id,
-  };
 
   while (true) {
 
@@ -159,26 +191,8 @@ static inline bool fp_send(
       return false;
     }
 
-    if (now >= next) {
-      if (!conn->connected) {
-        // send the first pkt here to recv
-        if (!fp_send_packet(conn, &pkt_out, conn->peer)) {
-          // NOTE: check when to break the loop
-          fprintf(stderr, "ERROR: could not send data!\n");
-        };
-        next  = now + retry;
-        retry = retry * 2;
-        if (retry > FP_MAX_RETRY_MS) {
-          retry = FP_MAX_RETRY_MS;
-        }
-      } else {
-        for (uint32_t seq = sender->cum; seq < sender->next_seq; seq++) {
-          fp_send_data(sender, data, seq);
-        }
-        next = now + 200;
-      }
-    }
-    int64_t wake = next < start + FP_CONNECT_TIMEOUT_MS ? next : start + FP_CONNECT_TIMEOUT_MS;
+    if (!fp_send_due(sender, data, now)) continue;
+    int64_t wake = sender->next < start + FP_CONNECT_TIMEOUT_MS ? sender->next : start + FP_CONNECT_TIMEOUT_MS;
     uint8_t buffer[FP_MAX_LINE];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
