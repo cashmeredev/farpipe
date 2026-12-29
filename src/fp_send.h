@@ -20,6 +20,7 @@ struct Fp_Sender {
   uint32_t cum;
   uint32_t next_seq;
   bool fin_done;
+  bool fin_acked;
 };
 
 struct Fp_Sent {
@@ -105,6 +106,33 @@ static bool fp_send_data(
   return true;
 }
 
+static void fp_send_handle(
+  struct Fp_Sender *sender,
+  struct Fp_Data *data,
+  struct Fp_Packet pkt
+  )
+{
+  struct Fp_Connection *conn = &sender->conn;
+
+  if (pkt.type == FP_SYNACK) {
+    conn->connected = true;
+    while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
+      if (!fp_send_data(sender, data, sender->next_seq)) break;
+    }
+  }
+  if (pkt.type == FP_ACK) {
+    if (sender->fin_done && pkt.cum == sender->next_seq) {
+      sender->fin_acked = true;
+      return;
+    };
+    sender->cum = pkt.cum;
+    while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
+      if (!fp_send_data(sender, data, sender->next_seq)) break;
+    }
+  }
+  return;
+}
+
 static inline bool fp_send(
   struct Fp_Sender *sender,
   struct Fp_Data *data
@@ -154,19 +182,8 @@ static inline bool fp_send(
     uint8_t buffer[FP_MAX_LINE];
     if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, (int)(wake - now))) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
-    if (pkt_in.type == FP_SYNACK) {
-      conn->connected = true;
-      while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
-        if (!fp_send_data(sender, data, sender->next_seq)) continue;
-      }
-    }
-    if (pkt_in.type == FP_ACK) {
-      if (sender->fin_done && pkt_in.cum == sender->next_seq) return true;
-      sender->cum = pkt_in.cum;
-      while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
-        if (!fp_send_data(sender, data, sender->next_seq)) break;
-      }
-    }
+    fp_send_handle(sender, data, pkt_in);
+    if (sender->fin_acked) return true;
   }
   return true;
 }
