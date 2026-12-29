@@ -15,13 +15,14 @@ int main(int argc, char **argv)
 {
   const char *host;
   in_port_t port;
+  uint32_t rate = 0;
   if (argc == 3) {
     // NOTE: host is argv[1]
     host = argv[1];
     port = (in_port_t)atoi(argv[2]);
   }
   else if (argc == 5) {
-    /* const int rate = argv[2]; */
+    rate = (uint32_t)atoi(argv[2]);
     host = argv[3];
     port = (in_port_t)atoi(argv[4]);
   }
@@ -44,6 +45,7 @@ int main(int argc, char **argv)
   }
 
   struct Fp_Sender sender = {0};
+  sender.rate = rate;
   sender.sent = calloc(data.len / 1200 + 2, sizeof(*sender.sent));
   if (!sender.sent) {
     free(sender.sent);

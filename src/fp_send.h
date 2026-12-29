@@ -21,7 +21,9 @@ struct Fp_Sender {
   uint32_t missing_packet_no;
   uint32_t next_packet_no;
   uint32_t limit;
+  uint32_t rate;
   int64_t resend_at;
+  int64_t send_at_us;
   uint32_t timeouts;
   struct {
     int64_t started_at;
@@ -78,6 +80,22 @@ static bool fp_read_stdin(struct Fp_Data *data)
   return true;
 }
 
+static int64_t fp_now_us(void)
+{
+  struct timespec ts;
+  timespec_get(&ts, TIME_UTC);
+  return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+}
+
+
+static bool fp_send_is_allowed(
+  struct Fp_Sender *sender
+  )
+{
+  if (sender->rate == 0) return true;
+  return fp_now_us() >= sender->send_at_us;
+}
+
 static bool fp_send_data(
   struct Fp_Sender *sender,
   struct Fp_Data *data,
@@ -119,6 +137,11 @@ static bool fp_send_data(
   sent->send_no = pkt.send_no;
   sent->sent_at = fp_now_ms();
 
+  if (sender->rate != 0) {
+    int64_t duration_us = (int64_t)((FP_HEADER_LEN + len) * 8 * 1000000 / sender->rate);
+    sender->send_at_us = fp_now_us() + duration_us;
+  }
+
   conn->next_send_no = conn->next_send_no+1;
   if (packet_no == sender->next_packet_no) sender->next_packet_no = sender->next_packet_no+1;
   if (flags & FP_FIN) sender->fin.sent = true;
@@ -157,7 +180,7 @@ static void fp_send_handle(
     conn->connected = true;
     sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
     sender->round_trip.variation = sender->round_trip.average / 2;
-    while (sender->next_packet_no < sender->limit && !sender->fin.sent) {
+    while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
@@ -185,7 +208,7 @@ static void fp_send_handle(
       fp_send_data(sender, data, sender->missing_packet_no);
     }
 
-    while (sender->next_packet_no < sender->limit && !sender->fin.sent) {
+    while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
@@ -226,6 +249,9 @@ static bool fp_send_due(
       }
       sender->resend_at = now + fp_send_rto(sender);
     }
+    while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
+      if (!fp_send_data(sender, data, sender->next_packet_no)) break;
+    }
   }
   return true;
 }
@@ -240,6 +266,13 @@ static int fp_send_timeout(
     int64_t give_up_at = sender->connect.started_at + FP_CONNECT_TIMEOUT_MS;
     wake = sender->connect.retry_at < give_up_at ? sender->connect.retry_at : give_up_at;
   }
+
+  if (sender->conn.connected && sender->rate != 0 && !sender->fin.sent && sender->next_packet_no < sender->limit)
+  {
+    int64_t send_at_ms = sender->send_at_us / 1000;
+    if (send_at_ms < wake) wake = send_at_ms;
+  }
+
   return (int)(wake - now);
 }
 
