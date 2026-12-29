@@ -163,8 +163,8 @@ static bool fp_send_due(
         sender->retry = FP_MAX_RETRY_MS;
       }
     } else {
-      for (uint32_t seq = sender->cum; seq < sender->next_seq; seq++) {
-        fp_send_data(sender, data, seq);
+      if (sender->cum < sender->next_seq) {
+        fp_send_data(sender, data, sender->cum);
       }
       sender->next = now + 200;
     }
@@ -186,7 +186,6 @@ static bool fp_send(
   struct Fp_Data *data
   )
 {
-
   struct Fp_Connection *conn = &sender->conn;
   sender->start = fp_now_ms();
   sender->retry = FP_SYN_RETRY_FIRST_MS;
@@ -197,7 +196,7 @@ static bool fp_send(
 
     int64_t now   = fp_now_ms();
 
-    if (now - sender->start >= FP_CONNECT_TIMEOUT_MS) {
+    if (now - sender->start >= FP_CONNECT_TIMEOUT_MS && !conn->connected) {
       fprintf(stderr, "ERROR: connection to server timed out!\n");
       return false;
     }

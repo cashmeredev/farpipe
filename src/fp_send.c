@@ -50,7 +50,11 @@ int main(int argc, char **argv)
     return 1;
   };
 
-  if (!fp_send(&sender, &data)) return 1;
+  if (!fp_send(&sender, &data)) {
+    free(data.buffer);
+    free(sender.sent);
+    return 1;
+  }
 
   free(data.buffer);
   free(sender.sent);
