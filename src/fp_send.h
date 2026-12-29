@@ -132,7 +132,10 @@ static int64_t fp_send_rto(struct Fp_Sender *sender) {
   if (sender->round_trip.average != 0) {
     rto = sender->round_trip.average + 4 * sender->round_trip.variation + 2;
     if (rto < 200 ) rto = 200;
-  };
+  }
+  uint32_t doublings = sender->timeouts;
+  if (doublings > 6) doublings = 6;
+  rto = rto << doublings;
   return rto;
 }
 
@@ -202,6 +205,7 @@ static bool fp_send_due(
   } else {
     if (now >= sender->resend_at) {
       if (sender->missing_packet_no < sender->next_packet_no) {
+        sender->timeouts = sender->timeouts+1;
         fp_send_data(sender, data, sender->missing_packet_no);
       }
       sender->resend_at = now + fp_send_rto(sender);
