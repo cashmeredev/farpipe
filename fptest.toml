@@ -6,7 +6,7 @@ send       = ["./build/fp_send",  "{host}", "{port}"]
 # send_fixed = ["./build/fp_send", "--rate", "{rate}", "{host}", "{port}"]   # stage 6
 
 [run]
-cases = ["5.3"]
+cases = ["5.7"]
 exclude-cases = []
 outdir = "reports"
 testee-memory-mb = 0
