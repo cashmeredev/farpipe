@@ -17,23 +17,28 @@ struct Fp_Data {
 struct Fp_Sender {
   struct Fp_Connection conn;
   struct Fp_Sent *sent;
-  uint32_t cum;
-  uint32_t next_seq;
-  bool fin_done;
-  bool fin_acked;
-  int64_t next;
-  int64_t retry;
-  int64_t start;
-  // smoothed round trip time
-  int64_t srtt;
-  // round trip time variation
-  int64_t rttvar;
+  uint32_t missing_packet_no;
+  uint32_t next_packet_no;
+  int64_t resend_at;
+  struct {
+    int64_t started_at;
+    int64_t retry_at;
+    int64_t retry_wait;
+  } connect;
+  struct {
+    int64_t average;
+    int64_t variation;
+  } round_trip;
+  struct {
+    bool sent;
+    bool acked;
+  } fin;
 };
 
 struct Fp_Sent {
   size_t offset;
   size_t len;
-  uint32_t txn;
+  uint32_t send_no;
   int64_t sent_at;
   bool acked;
 };
@@ -73,18 +78,18 @@ static bool fp_read_stdin(struct Fp_Data *data)
 static bool fp_send_data(
   struct Fp_Sender *sender,
   struct Fp_Data *data,
-  uint32_t seq
+  uint32_t packet_no
   )
 {
   struct Fp_Connection *conn = &sender->conn;
   uint8_t flags = 0;
-  uint8_t *payload = (data->buffer + seq * 1200);
-  if (seq * 1200 >= data->len) {
+  uint8_t *payload = (data->buffer + packet_no * 1200);
+  if (packet_no * 1200 >= data->len) {
     flags = FP_FIN;
     payload = 0;
   }
 
-  size_t len = flags ? 0 : data->len - seq * 1200;
+  size_t len = flags ? 0 : data->len - packet_no * 1200;
   if (len > 1200) {
     len = 1200;
   }
@@ -94,29 +99,29 @@ static bool fp_send_data(
     .conn_id     = conn->conn_id,
     .type        = FP_DATA,
     .flags       = flags,
-    .seq         = seq,
-    .txn         = conn->next_txn,
+    .packet_no   = packet_no,
+    .send_no     = conn->next_send_no,
     .payload     = payload,
     .payload_len = len,
   };
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
 
-  struct Fp_Sent *sent = &sender->sent[seq];
-  sent->offset  = seq * 1200;
+  struct Fp_Sent *sent = &sender->sent[packet_no];
+  sent->offset  = packet_no * 1200;
   sent->len     = len;
-  sent->txn     = pkt.txn;
+  sent->send_no = pkt.send_no;
   sent->sent_at = fp_now_ms();
 
-  conn->next_txn = conn->next_txn+1;
-  if (seq == sender->next_seq) sender->next_seq = sender->next_seq+1;
-  if (flags & FP_FIN) sender->fin_done = true;
+  conn->next_send_no = conn->next_send_no+1;
+  if (packet_no == sender->next_packet_no) sender->next_packet_no = sender->next_packet_no+1;
+  if (flags & FP_FIN) sender->fin.sent = true;
   return true;
 }
 
 // retransmission timeout
 static int64_t fp_send_rto(struct Fp_Sender *sender) {
-  if (sender->srtt == 0) return 200;
-  int64_t rto = sender->srtt + 4 * sender->rttvar + 2;
+  if (sender->round_trip.average == 0) return 200;
+  int64_t rto = sender->round_trip.average + 4 * sender->round_trip.variation + 2;
   if (rto < 200) return 200;
   return rto;
 }
@@ -131,22 +136,25 @@ static void fp_send_handle(
 
   if (pkt.type == FP_SYNACK) {
     conn->connected = true;
-    sender->srtt    = fp_now_ms() - sender->start;
-    sender->rttvar  = sender->srtt / 2;
-    while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
-      sender->next = fp_now_ms() + fp_send_rto(sender);
-      if (!fp_send_data(sender, data, sender->next_seq)) break;
+    sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
+    sender->round_trip.variation = sender->round_trip.average / 2;
+    while (sender->next_packet_no < FP_INITIAL_LIMIT && !sender->fin.sent) {
+      sender->resend_at = fp_now_ms() + fp_send_rto(sender);
+      if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
   if (pkt.type == FP_ACK) {
-    conn->connected = true;
-    if (sender->fin_done && pkt.cum == sender->next_seq) {
-      sender->fin_acked = true;
+    if (!conn->connected) {
+      conn->connected   = true;
+      sender->resend_at = fp_now_ms() + fp_send_rto(sender);
+    }
+    if (sender->fin.sent && pkt.ack.missing_packet_no == sender->next_packet_no) {
+      sender->fin.acked = true;
       return;
     };
-    sender->cum = pkt.cum;
-    while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
-      if (!fp_send_data(sender, data, sender->next_seq)) break;
+    sender->missing_packet_no = pkt.ack.missing_packet_no;
+    while (sender->next_packet_no < FP_INITIAL_LIMIT && !sender->fin.sent) {
+      if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
   return;
@@ -165,23 +173,25 @@ static bool fp_send_due(
     .conn_id  = conn->conn_id,
   };
 
-  if (now >= sender->next) {
-    if (!conn->connected) {
+  if (!conn->connected) {
+    if (now >= sender->connect.retry_at) {
       // send the first pkt here to recv
       if (!fp_send_packet(conn, &pkt, conn->peer)) {
         // NOTE: check when to break the loop
         fprintf(stderr, "ERROR: could not send data!\n");
       };
-      sender->next  = now + sender->retry;
-      sender->retry = sender->retry * 2;
-      if (sender->retry > FP_MAX_RETRY_MS) {
-        sender->retry = FP_MAX_RETRY_MS;
+      sender->connect.retry_at   = now + sender->connect.retry_wait;
+      sender->connect.retry_wait = sender->connect.retry_wait * 2;
+      if (sender->connect.retry_wait > FP_MAX_RETRY_MS) {
+        sender->connect.retry_wait = FP_MAX_RETRY_MS;
       }
-    } else {
-      if (sender->cum < sender->next_seq) {
-        fp_send_data(sender, data, sender->cum);
+    }
+  } else {
+    if (now >= sender->resend_at) {
+      if (sender->missing_packet_no < sender->next_packet_no) {
+        fp_send_data(sender, data, sender->missing_packet_no);
       }
-      sender->next = now + fp_send_rto(sender);
+      sender->resend_at = now + fp_send_rto(sender);
     }
   }
   return true;
@@ -192,7 +202,11 @@ static int fp_send_timeout(
   int64_t now
   )
 {
-  int64_t wake = sender->next < sender->start + FP_CONNECT_TIMEOUT_MS ? sender->next : sender->start + FP_CONNECT_TIMEOUT_MS;
+  int64_t wake = sender->resend_at;
+  if (!sender->conn.connected) {
+    int64_t give_up_at = sender->connect.started_at + FP_CONNECT_TIMEOUT_MS;
+    wake = sender->connect.retry_at < give_up_at ? sender->connect.retry_at : give_up_at;
+  }
   return (int)(wake - now);
 }
 
@@ -202,16 +216,16 @@ static bool fp_send(
   )
 {
   struct Fp_Connection *conn = &sender->conn;
-  sender->start = fp_now_ms();
-  sender->retry = FP_SYN_RETRY_FIRST_MS;
-  sender->next  = sender->start;
+  sender->connect.started_at = fp_now_ms();
+  sender->connect.retry_wait = FP_SYN_RETRY_FIRST_MS;
+  sender->connect.retry_at   = sender->connect.started_at;
   struct Fp_Packet pkt_in;
 
   while (true) {
 
     int64_t now   = fp_now_ms();
 
-    if (now - sender->start >= FP_CONNECT_TIMEOUT_MS && !conn->connected) {
+    if (now - sender->connect.started_at >= FP_CONNECT_TIMEOUT_MS && !conn->connected) {
       fprintf(stderr, "ERROR: connection to server timed out!\n");
       return false;
     }
@@ -222,7 +236,7 @@ static bool fp_send(
     if (!fp_recv_packet(buffer, conn, &pkt_in, &conn->peer, timeout_ms)) continue;
     if (pkt_in.conn_id != conn->conn_id) continue;
     fp_send_handle(sender, data, pkt_in);
-    if (sender->fin_acked) return true;
+    if (sender->fin.acked) return true;
   }
   return true;
 }

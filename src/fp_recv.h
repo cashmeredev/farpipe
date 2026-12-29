@@ -17,9 +17,9 @@ struct Fp_Receiver
 {
   struct Fp_Connection conn;
   struct Fp_Slot *slots;
-  uint32_t cum;
-  uint32_t max_txn;
-  uint32_t max_seq;
+  uint32_t missing_packet_no;
+  uint32_t highest_send_no;
+  uint32_t highest_packet_no;
   bool fin_done;
   bool fin_acked;
   int64_t next;
@@ -41,10 +41,12 @@ static bool fp_recv_syn(
     .flags     = pkt.flags,
     .reserved  = pkt.reserved,
     .conn_id   = pkt.conn_id,
-    .seq       = pkt.seq,
-    .txn       = pkt.txn,
-    .ack_delay = 0,
-    .nbits     = 0,
+    .packet_no = pkt.packet_no,
+    .send_no   = pkt.send_no,
+    .ack       = {
+      .delay       = 0,
+      .bitmap_bits = 0,
+    },
   };
   if (!fp_send_packet(conn, &pkt_out, client_addr)) return false;
   fp_conn_open(conn, &pkt, client_addr);
@@ -56,16 +58,16 @@ static void fp_conn_update(
   struct Fp_Packet *pkt
   )
 {
-  if (pkt->txn > receiver->max_txn) {
-    receiver->max_txn = pkt->txn;
+  if (pkt->send_no > receiver->highest_send_no) {
+    receiver->highest_send_no = pkt->send_no;
   }
-  if (pkt->seq >= receiver->cum && pkt->seq < receiver->cum + 1024) {
-    struct Fp_Slot *slot = &receiver->slots[pkt->seq % 1024];
+  if (pkt->packet_no >= receiver->missing_packet_no && pkt->packet_no < receiver->missing_packet_no + 1024) {
+    struct Fp_Slot *slot = &receiver->slots[pkt->packet_no % 1024];
     slot->used           = true;
     slot->len            = pkt->payload_len;
     slot->fin            = pkt->flags & FP_FIN;
-    if (pkt->seq > receiver->max_seq) {
-      receiver->max_seq = pkt->seq;
+    if (pkt->packet_no > receiver->highest_packet_no) {
+      receiver->highest_packet_no = pkt->packet_no;
     }
     memcpy(slot->buffer, pkt->payload, pkt->payload_len);
   }
@@ -74,15 +76,15 @@ static void fp_conn_update(
 static bool fp_send_ack(struct Fp_Receiver *receiver) {
   struct Fp_Connection *conn = &receiver->conn;
 
-  uint16_t nbits = 0;
-  if (receiver->max_seq > receiver->cum) {
-    nbits = (uint16_t)((receiver->max_seq - receiver->cum + 7) / 8 * 8);
+  uint16_t bitmap_bits = 0;
+  if (receiver->highest_packet_no > receiver->missing_packet_no) {
+    bitmap_bits = (uint16_t)((receiver->highest_packet_no - receiver->missing_packet_no + 7) / 8 * 8);
   }
 
   uint8_t bitmap[128] = {0};
-  for (uint32_t i = 0; i < nbits; ++i) {
-    uint32_t seq = receiver->cum + 1 + i;
-    if (receiver->slots[seq % 1024].used) {
+  for (uint32_t i = 0; i < bitmap_bits; ++i) {
+    uint32_t packet_no = receiver->missing_packet_no + 1 + i;
+    if (receiver->slots[packet_no % 1024].used) {
       bitmap[i / 8] |= (uint8_t)(0x80 >> (i % 8));
     }
   }
@@ -90,12 +92,14 @@ static bool fp_send_ack(struct Fp_Receiver *receiver) {
     .conn_id   = conn->conn_id,
     .version   = FP_VERSION,
     .type      = FP_ACK,
-    .cum       = receiver->cum,
-    .limit     = receiver->cum + FP_RECV_MAX_LIMIT,
-    .ack_delay = 0,
-    .ack_txn   = receiver->max_txn,
-    .nbits     = nbits,
-    .payload   = bitmap,
+    .ack       = {
+      .missing_packet_no = receiver->missing_packet_no,
+      .limit             = receiver->missing_packet_no + FP_RECV_MAX_LIMIT,
+      .delay             = 0,
+      .send_no           = receiver->highest_send_no,
+      .bitmap_bits       = bitmap_bits,
+      .bitmap            = bitmap,
+    },
   };
   if (!fp_send_packet(conn, &pkt_out, conn->peer)) return false;
   return true;
@@ -110,14 +114,14 @@ static bool fp_recv_data(
   if (conn->conn_id != pkt.conn_id) return false;
   fp_conn_update(receiver, &pkt);
 
-  while (receiver->slots[receiver->cum % 1024].used) {
-    struct Fp_Slot *slot = &receiver->slots[receiver->cum % 1024];
+  while (receiver->slots[receiver->missing_packet_no % 1024].used) {
+    struct Fp_Slot *slot = &receiver->slots[receiver->missing_packet_no % 1024];
     fwrite(slot->buffer, 1, slot->len, stdout);
     if (slot->fin) {
       receiver->fin_done = true;
     }
     slot->used  = false;
-    receiver->cum  += 1;
+    receiver->missing_packet_no  += 1;
   }
   if (!fp_send_ack(receiver)) return false;
   return true;
@@ -129,10 +133,10 @@ static bool fp_send_fin(struct Fp_Connection *conn) {
     .type    = FP_DATA,
     .flags   = FP_FIN,
     .conn_id = conn->conn_id,
-    .txn     = conn->next_txn,
+    .send_no = conn->next_send_no,
   };
   if (!fp_send_packet(conn, &out, conn->peer)) return false;
-  conn->next_txn = conn->next_txn+1;
+  conn->next_send_no = conn->next_send_no+1;
   return true;
 }
 
@@ -141,8 +145,8 @@ static bool fp_send_probe(struct Fp_Connection *conn, size_t size) {
     .version = FP_VERSION,
     .type    = FP_PROBE_ACK,
     .conn_id = conn->conn_id,
-    .txn     = conn->next_txn,
-    .seq     = (uint32_t)size,
+    .send_no   = conn->next_send_no,
+    .packet_no = (uint32_t)size,
   };
   if (!fp_send_packet(conn, &out, conn->peer)) return false;
   return true;
@@ -210,7 +214,7 @@ static void fp_recv_handle(
     if (!fp_recv_data(receiver, pkt)) return;
     receiver->keepalive_at = fp_now_ms() + 1000;
   }
-  if (pkt.type == FP_ACK && pkt.cum == 1) {
+  if (pkt.type == FP_ACK && pkt.ack.missing_packet_no == 1) {
     receiver->fin_acked = true;
     receiver->linger_end = fp_now_ms() + 100;
   }

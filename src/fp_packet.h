@@ -26,13 +26,16 @@ struct Fp_Packet
   uint8_t flags;
   uint8_t reserved;
   uint32_t conn_id;
-  uint32_t seq;
-  uint32_t txn;
-  uint32_t cum;
-  uint32_t limit;
-  uint32_t ack_txn;
-  uint32_t ack_delay;
-  uint16_t nbits;
+  uint32_t packet_no;
+  uint32_t send_no;
+  struct {
+    uint32_t missing_packet_no;
+    uint32_t limit;
+    uint32_t send_no;
+    uint32_t delay;
+    uint16_t bitmap_bits;
+    const uint8_t *bitmap;
+  } ack;
   const uint8_t *payload;
   size_t payload_len;
 };
@@ -71,16 +74,16 @@ static inline void fp_packet_write(const struct Fp_Packet *pkt, uint8_t *data)
   data[1] = pkt->type;
   data[2] = pkt->flags;
   data[3] = pkt->reserved;
-  fp_put16(data + 32, pkt->nbits);
+  fp_put16(data + 32, pkt->ack.bitmap_bits);
   data[34] = 0;
   data[35] = 0;
   fp_put32(data + 4, pkt->conn_id);
-  fp_put32(data + 8, pkt->seq);
-  fp_put32(data + 12, pkt->txn);
-  fp_put32(data + 16, pkt->cum);
-  fp_put32(data + 20, pkt->limit);
-  fp_put32(data + 24, pkt->ack_txn);
-  fp_put32(data + 28, pkt->ack_delay);
+  fp_put32(data + 8, pkt->packet_no);
+  fp_put32(data + 12, pkt->send_no);
+  fp_put32(data + 16, pkt->ack.missing_packet_no);
+  fp_put32(data + 20, pkt->ack.limit);
+  fp_put32(data + 24, pkt->ack.send_no);
+  fp_put32(data + 28, pkt->ack.delay);
 }
 
 /* 16 header bytes of the datagram -> struct Fp_Packet; false if too short or wrong version */
@@ -93,22 +96,21 @@ static bool fp_packet_read(const uint8_t *buffer, size_t len, struct Fp_Packet *
   pkt->flags        = buffer[2];
   pkt->reserved     = buffer[3];
   pkt->conn_id      = fp_get32(buffer + 4);
-  pkt->seq          = fp_get32(buffer + 8);
-  pkt->txn          = fp_get32(buffer + 12);
+  pkt->packet_no    = fp_get32(buffer + 8);
+  pkt->send_no      = fp_get32(buffer + 12);
   pkt->payload      = buffer + FP_HEADER_LEN;
   pkt->payload_len  = len - FP_HEADER_LEN;
 
   if (pkt->version != FP_VERSION) return false;
   if (pkt->type == FP_ACK) {
     if (len < FP_HEADER_LEN + FP_ACK_BODY_LEN) return false;
-    pkt->cum       = fp_get32(buffer + 16);
-    pkt->limit     = fp_get32(buffer + 20);
-    pkt->ack_txn   = fp_get32(buffer + 24);
-    pkt->ack_delay = fp_get32(buffer + 28);
-    pkt->nbits     = fp_get16(buffer + 32);
-    if (len < FP_HEADER_LEN + FP_ACK_BODY_LEN + pkt->nbits / 8) return false;
-    pkt->payload     = buffer + FP_HEADER_LEN + FP_ACK_BODY_LEN;
-    pkt->payload_len = pkt->nbits / 8;
+    pkt->ack.missing_packet_no = fp_get32(buffer + 16);
+    pkt->ack.limit             = fp_get32(buffer + 20);
+    pkt->ack.send_no           = fp_get32(buffer + 24);
+    pkt->ack.delay             = fp_get32(buffer + 28);
+    pkt->ack.bitmap_bits       = fp_get16(buffer + 32);
+    if (len < FP_HEADER_LEN + FP_ACK_BODY_LEN + pkt->ack.bitmap_bits / 8) return false;
+    pkt->ack.bitmap            = buffer + FP_HEADER_LEN + FP_ACK_BODY_LEN;
   }
   return true;
 }

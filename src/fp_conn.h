@@ -12,7 +12,7 @@ struct Fp_Connection
   uint32_t conn_id;
   struct sockaddr_in peer;
   int socket;
-  uint32_t next_txn;
+  uint32_t next_send_no;
 };
 
 static inline bool fp_cmp_sockaddr_in(const struct sockaddr_in *a, const struct sockaddr_in *b)
@@ -56,8 +56,8 @@ static inline bool fp_send_packet(
     len = FP_HEADER_LEN + pkt->payload_len;
   }
   if (pkt->type == FP_ACK) {
-    memcpy(data + 36, pkt->payload, pkt->nbits / 8);
-    len = 36 + pkt->nbits / 8;
+    memcpy(data + 36, pkt->ack.bitmap, pkt->ack.bitmap_bits / 8);
+    len = 36 + pkt->ack.bitmap_bits / 8;
   }
   if (sendto(conn->socket, data, len, 0,
              (struct sockaddr*)&client_addr, sizeof(client_addr)) < 0) {
