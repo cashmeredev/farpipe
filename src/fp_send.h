@@ -24,6 +24,10 @@ struct Fp_Sender {
   int64_t next;
   int64_t retry;
   int64_t start;
+  // smoothed round trip time
+  int64_t srtt;
+  // round trip time variation
+  int64_t rttvar;
 };
 
 struct Fp_Sent {
@@ -109,6 +113,14 @@ static bool fp_send_data(
   return true;
 }
 
+// retransmission timeout
+static int64_t fp_send_rto(struct Fp_Sender *sender) {
+  if (sender->srtt == 0) return 200;
+  int64_t rto = sender->srtt + 4 * sender->rttvar + 2;
+  if (rto < 200) return 200;
+  return rto;
+}
+
 static void fp_send_handle(
   struct Fp_Sender *sender,
   struct Fp_Data *data,
@@ -119,7 +131,10 @@ static void fp_send_handle(
 
   if (pkt.type == FP_SYNACK) {
     conn->connected = true;
+    sender->srtt    = fp_now_ms() - sender->start;
+    sender->rttvar  = sender->srtt / 2;
     while (sender->next_seq < FP_INITIAL_LIMIT && !sender->fin_done) {
+      sender->next = fp_now_ms() + fp_send_rto(sender);
       if (!fp_send_data(sender, data, sender->next_seq)) break;
     }
   }
@@ -166,7 +181,7 @@ static bool fp_send_due(
       if (sender->cum < sender->next_seq) {
         fp_send_data(sender, data, sender->cum);
       }
-      sender->next = now + 200;
+      sender->next = now + fp_send_rto(sender);
     }
   }
   return true;
