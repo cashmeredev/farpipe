@@ -96,6 +96,10 @@ static bool fp_send_data(
     len = 1200;
   }
 
+  if (packet_no + 1 == sender->limit && !(flags & FP_FIN)) {
+    flags |= FP_LIMITED;
+  }
+
   struct Fp_Packet pkt = {
     .version     = FP_VERSION,
     .conn_id     = conn->conn_id,
