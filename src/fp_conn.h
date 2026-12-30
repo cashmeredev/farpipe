@@ -55,6 +55,10 @@ static inline bool fp_send_packet(
     memcpy(data + FP_HEADER_LEN, pkt->payload, pkt->payload_len);
     len = FP_HEADER_LEN + pkt->payload_len;
   }
+  if (pkt->type == FP_PROBE) {
+    memset(data + FP_HEADER_LEN, 0, pkt->packet_no);
+    len = FP_HEADER_LEN + pkt->packet_no;
+  }
   if (pkt->type == FP_ACK) {
     memcpy(data + 36, pkt->ack.bitmap, pkt->ack.bitmap_bits / 8);
     len = 36 + pkt->ack.bitmap_bits / 8;

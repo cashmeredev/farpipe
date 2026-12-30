@@ -343,6 +343,7 @@ static void fp_send_handle(
       .version = FP_VERSION,
       .type = FP_PROBE,
       .conn_id = conn->conn_id,
+      .packet_no = FP_MAX_PAYLOAD,
     };
     if (!fp_send_packet(conn, &pkt_probe, conn->peer)) return;
     sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
