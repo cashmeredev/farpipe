@@ -339,6 +339,12 @@ static void fp_send_handle(
 
   if (pkt.type == FP_SYNACK) {
     conn->connected = true;
+    struct Fp_Packet pkt_probe = {
+      .version = FP_VERSION,
+      .type = FP_PROBE,
+      .conn_id = conn->conn_id,
+    };
+    if (!fp_send_packet(conn, &pkt_probe, conn->peer)) return;
     sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
     sender->round_trip.variation = sender->round_trip.average / 2;
     sender->round_trip.shortest_us = sender->round_trip.average > 0 ? sender->round_trip.average * 1000 : 1000;
