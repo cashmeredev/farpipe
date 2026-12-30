@@ -476,6 +476,8 @@ static bool fp_send_due(
     if (now >= sender->resend_at) {
       if (sender->missing_packet_no < sender->next_packet_no) {
         sender->timeouts = sender->timeouts+1;
+        if (sender->timeouts >= 3 && sender->probe_confirmed > 1200) sender->probe_confirmed = 1200;
+        sender->delivered_at_us = fp_now_us();
         fp_send_data(sender, data, sender->missing_packet_no);
       }
       sender->resend_at = now + fp_send_rto(sender);
