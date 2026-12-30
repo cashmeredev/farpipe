@@ -13,6 +13,14 @@
 #define FP_REMEASURE_AFTER_US 10000000
 #define FP_REMEASURE_FOR_US   200000
 #define FP_REMEASURE_IN_FLIGHT 4
+#define FP_START_PERCENT 290
+#define FP_DRAIN_PERCENT 35
+
+enum Fp_Phase {
+  FP_PHASE_START,
+  FP_PHASE_DRAIN,
+  FP_PHASE_PROBE,
+};
 
 struct Fp_Data {
   uint8_t *buffer;
@@ -32,6 +40,7 @@ struct Fp_Sender {
   uint32_t in_flight;
   uint64_t delivered;
   int64_t delivered_at_us;
+  int64_t delivered_sent_at_us;
   struct {
     uint64_t now;
     uint64_t before;
@@ -41,6 +50,12 @@ struct Fp_Sender {
     uint32_t step;
     int64_t started_at_us;
   } probe;
+  enum Fp_Phase phase;
+  struct {
+    uint32_t round_end;
+    uint64_t rate_before;
+    uint32_t rounds_without_growth;
+  } start;
   int64_t resend_at;
   int64_t probe_resend_at;
   bool probe_acked;
@@ -81,6 +96,7 @@ struct Fp_Sent {
   bool acked;
   uint64_t delivered;
   int64_t delivered_at_us;
+  int64_t delivered_sent_at_us;
 };
 
 static bool fp_read_stdin(struct Fp_Data *data)
@@ -136,12 +152,17 @@ static uint64_t fp_send_fits_in_pipe(struct Fp_Sender *sender) {
   return fp_send_best_rate(sender) / 8 * (uint64_t)sender->round_trip.shortest_us / 1000000;
 }
 
+static uint64_t fp_send_in_flight_bytes(struct Fp_Sender *sender) {
+  return (uint64_t)sender->in_flight * (FP_HEADER_LEN + sender->probe_confirmed);
+}
+
 static bool fp_send_in_flight_is_full(struct Fp_Sender *sender) {
   if (!sender->measure_rate) return false;
   if (sender->remeasure.active) return sender->in_flight >= FP_REMEASURE_IN_FLIGHT;
   uint64_t allowed = 2 * fp_send_fits_in_pipe(sender);
+  if (sender->phase == FP_PHASE_START) allowed = fp_send_fits_in_pipe(sender) * FP_START_PERCENT / 100;
   if (allowed < 4 * FP_FULL_PACKET) allowed = 4 * FP_FULL_PACKET;
-  return (uint64_t)sender->in_flight * FP_FULL_PACKET >= allowed;
+  return fp_send_in_flight_bytes(sender) >= allowed;
 }
 
 static bool fp_send_is_allowed(
@@ -198,6 +219,7 @@ static bool fp_send_data(
   sent->sent_at_us      = fp_now_us();
   sent->delivered       = sender->delivered;
   sent->delivered_at_us = sender->delivered_at_us;
+  sent->delivered_sent_at_us = sender->delivered_sent_at_us;
 
   if (sender->rate != 0) {
     int64_t duration_us = (int64_t)((FP_HEADER_LEN + len) * 8 * 1000000 / sender->rate);
@@ -240,6 +262,8 @@ static bool fp_send_is_lost(struct Fp_Sender *sender, struct Fp_Packet pkt, uint
 static uint64_t fp_send_delivery_rate(struct Fp_Sender *sender, struct Fp_Sent *sent) {
   if (sent->delivered == 0) return 0;
   int64_t elapsed_us = sender->delivered_at_us - sent->delivered_at_us;
+  int64_t sending_us = sent->sent_at_us - sent->delivered_sent_at_us;
+  if (sent->delivered_sent_at_us != 0 && sending_us > elapsed_us) elapsed_us = sending_us;
   if (elapsed_us <= 0) return 0;
   uint64_t bytes = sender->delivered - sent->delivered;
   return bytes * 8 * 1000000 / (uint64_t)elapsed_us;
@@ -258,6 +282,9 @@ static void fp_send_keep_round_trip(struct Fp_Sender *sender, struct Fp_Sent *se
   int64_t round_trip_us = now_us - sent->sent_at_us;
   if (round_trip_us <= sender->round_trip.shortest_us) {
     sender->round_trip.shortest_us    = round_trip_us;
+    sender->round_trip.shortest_at_us = now_us;
+  }
+  if (round_trip_us <= sender->round_trip.shortest_us + sender->round_trip.shortest_us / 8) {
     sender->round_trip.shortest_at_us = now_us;
   }
   if (sender->remeasure.started_at_us == 0) return;
@@ -298,6 +325,7 @@ static void fp_send_count_delivered(struct Fp_Sender *sender, struct Fp_Packet p
     sender->in_flight       = sender->in_flight-1;
     sender->delivered      += FP_HEADER_LEN + sent->len;
     sender->delivered_at_us = now_us;
+    if (sent->sent_at_us > sender->delivered_sent_at_us) sender->delivered_sent_at_us = sent->sent_at_us;
 
     if (sent->send_no == pkt.ack.send_no) fp_send_keep_round_trip(sender, sent, now_us);
 
@@ -311,19 +339,45 @@ static bool fp_send_probe_step_is_over(struct Fp_Sender *sender, int64_t now_us)
   int64_t lasted_us = now_us - sender->probe.started_at_us;
   if (FP_PROBE_PERCENT[sender->probe.step] < 100) {
     if (lasted_us >= 4 * sender->round_trip.shortest_us) return true;
-    return (uint64_t)sender->in_flight * FP_FULL_PACKET <= fp_send_fits_in_pipe(sender);
+    return fp_send_in_flight_bytes(sender) <= fp_send_fits_in_pipe(sender);
   }
   return lasted_us >= sender->round_trip.shortest_us;
 }
 
+static void fp_send_leave_start(struct Fp_Sender *sender, struct Fp_Packet pkt) {
+  if (!sender->measure_rate) return;
+  if (sender->phase == FP_PHASE_DRAIN) {
+    if (fp_send_in_flight_bytes(sender) > fp_send_fits_in_pipe(sender)) return;
+    sender->phase               = FP_PHASE_PROBE;
+    sender->probe.started_at_us = fp_now_us();
+    return;
+  }
+  if (sender->phase != FP_PHASE_START) return;
+  if (pkt.ack.send_no < sender->start.round_end) return;
+  sender->start.round_end = sender->conn.next_send_no;
+  uint64_t rate = fp_send_best_rate(sender);
+  if (rate >= sender->start.rate_before + sender->start.rate_before / 4) {
+    sender->start.rate_before           = rate;
+    sender->start.rounds_without_growth = 0;
+    return;
+  }
+  sender->start.rounds_without_growth = sender->start.rounds_without_growth+1;
+  if (sender->start.rounds_without_growth >= 3) sender->phase = FP_PHASE_DRAIN;
+}
+
 static void fp_send_set_rate(struct Fp_Sender *sender) {
   if (!sender->measure_rate) return;
-  int64_t now_us = fp_now_us();
-  if (fp_send_probe_step_is_over(sender, now_us)) {
-    sender->probe.step          = (sender->probe.step + 1) % 8;
-    sender->probe.started_at_us = now_us;
+  uint32_t percent = FP_START_PERCENT;
+  if (sender->phase == FP_PHASE_DRAIN) percent = FP_DRAIN_PERCENT;
+  if (sender->phase == FP_PHASE_PROBE) {
+    int64_t now_us = fp_now_us();
+    if (fp_send_probe_step_is_over(sender, now_us)) {
+      sender->probe.step          = (sender->probe.step + 1) % 8;
+      sender->probe.started_at_us = now_us;
+    }
+    percent = FP_PROBE_PERCENT[sender->probe.step];
   }
-  sender->rate = (uint32_t)(fp_send_best_rate(sender) * FP_PROBE_PERCENT[sender->probe.step] / 100);
+  sender->rate = (uint32_t)(fp_send_best_rate(sender) * percent / 100);
 }
 
 // retransmission timeout
@@ -429,6 +483,7 @@ static void fp_send_handle(
       sender->resend_at = fp_now_ms() + fp_send_rto(sender);
     }
     fp_send_remeasure(sender);
+    fp_send_leave_start(sender, pkt);
     fp_send_set_rate(sender);
     sender->missing_packet_no = pkt.ack.missing_packet_no;
     if (pkt.ack.limit > sender->limit) sender->limit = pkt.ack.limit;
@@ -477,7 +532,8 @@ static bool fp_send_due(
       if (sender->missing_packet_no < sender->next_packet_no) {
         sender->timeouts = sender->timeouts+1;
         if (sender->timeouts >= 3 && sender->probe_confirmed > 1200) sender->probe_confirmed = 1200;
-        sender->delivered_at_us = fp_now_us();
+        sender->delivered_at_us      = fp_now_us();
+        sender->delivered_sent_at_us = sender->delivered_at_us;
         fp_send_data(sender, data, sender->missing_packet_no);
       }
       sender->resend_at = now + fp_send_rto(sender);

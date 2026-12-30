@@ -72,7 +72,8 @@ static bool fp_recv_init(struct Fp_Receiver *receiver, int port) {
   }
   conn->socket = sock;
   // NOTE: reserve temporary slots for data
-  receiver->incoming.slots = calloc(1024, sizeof(*receiver->incoming.slots));
+  receiver->incoming.window = FP_RECV_WINDOW;
+  receiver->incoming.slots  = calloc(FP_RECV_WINDOW, sizeof(*receiver->incoming.slots));
   if (!receiver->incoming.slots) return false;
   return true;
 }

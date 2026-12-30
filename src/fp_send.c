@@ -52,7 +52,8 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  sender.incoming.slots = calloc(1024, sizeof(*sender.incoming.slots));
+  sender.incoming.window = FP_RECV_WINDOW;
+  sender.incoming.slots  = calloc(FP_RECV_WINDOW, sizeof(*sender.incoming.slots));
   if (!sender.incoming.slots) {
     free(sender.sent);
     return 1;

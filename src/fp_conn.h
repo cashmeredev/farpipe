@@ -34,6 +34,12 @@ static inline bool fp_connect(
   }
   conn->socket = sock;
 
+  int pmtu = IP_PMTUDISC_PROBE;
+  if (setsockopt(sock, IPPROTO_IP, IP_MTU_DISCOVER, &pmtu, sizeof(pmtu)) < 0) {
+    fprintf(stderr, "ERROR: could not set the don't fragment bit!\n");
+    return false;
+  }
+
   if (connect(conn->socket, (struct sockaddr *) server, sizeof(*server)) < 0) {
     fprintf(stderr, "ERROR: could not establish connection to server!\n");
     return false;
