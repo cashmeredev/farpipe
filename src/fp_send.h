@@ -45,6 +45,8 @@ struct Fp_Sender {
   bool probe_acked;
   uint32_t probe_tries;
   uint32_t probe_size;
+  uint32_t probe_confirmed;
+  uint32_t probe_failed;
   int64_t send_at_us;
   uint32_t timeouts;
   struct {
@@ -385,7 +387,16 @@ static void fp_send_handle(
     if (!fp_send_probe(conn, pkt.payload_len)) return;
   }
   if (pkt.type == FP_PROBE_ACK) {
-    if (pkt.packet_no == sender->probe_size) sender->probe_acked = true;
+    if (pkt.packet_no == sender->probe_size) {
+      sender->probe_acked = true;
+      sender->probe_confirmed = sender->probe_size;
+      if (sender->probe_failed != 0) {
+        sender->probe_size = (sender->probe_confirmed + sender->probe_failed) / 2;
+        sender->probe_tries = 0;
+        sender->probe_acked = false;
+        if (!fp_send_try_handle(sender)) return;
+      }
+    }
   }
   if (pkt.type == FP_ACK) {
     if (pkt.ack.missing_packet_no > sender->next_packet_no) return;
@@ -460,8 +471,9 @@ static bool fp_send_due(
     }
     if (!sender->probe_acked && now >= sender->probe_resend_at) {
       if (sender->probe_tries == 3) {
-        sender->probe_size  = (1200 + sender->probe_size) / 2;
-        sender->probe_tries = 0;
+        sender->probe_failed = sender->probe_size;
+        sender->probe_size   = (sender->probe_confirmed + sender->probe_failed) / 2;
+        sender->probe_tries  = 0;
       }
       fp_send_try_handle(sender);
     }
@@ -506,6 +518,7 @@ static bool fp_send(
   sender->limit              = FP_INITIAL_LIMIT;
   sender->measure_rate       = sender->rate == 0;
   sender->connect.started_at = fp_now_ms();
+  sender->probe_confirmed    = 1200;
   sender->probe_size         = FP_MAX_PAYLOAD;
   sender->connect.retry_wait = FP_SYN_RETRY_FIRST_MS;
   sender->connect.retry_at   = sender->connect.started_at;
