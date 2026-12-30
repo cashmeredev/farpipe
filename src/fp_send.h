@@ -41,6 +41,7 @@ struct Fp_Sender {
     int64_t started_at_us;
   } probe;
   int64_t resend_at;
+  int64_t probe_resend_at;
   int64_t send_at_us;
   uint32_t timeouts;
   struct {
@@ -329,6 +330,27 @@ static int64_t fp_send_rto(struct Fp_Sender *sender) {
   return rto;
 }
 
+static bool fp_send_try_handle(
+  struct Fp_Sender *sender
+  )
+{
+  struct Fp_Connection *conn = &sender->conn;
+
+  struct Fp_Packet pkt_probe = {
+    .version   = FP_VERSION,
+    .type      = FP_PROBE,
+    .conn_id   = conn->conn_id,
+    .packet_no = FP_MAX_PAYLOAD,
+  };
+
+  if (!fp_send_packet(conn, &pkt_probe, conn->peer)) return false;
+
+  int64_t wait_ms = 2 * sender->round_trip.average + 2;
+  if (wait_ms < 100) wait_ms = 100;
+  sender->probe_resend_at = fp_now_ms() + wait_ms;
+  return true;
+}
+
 static void fp_send_handle(
   struct Fp_Sender *sender,
   struct Fp_Data *data,
@@ -339,15 +361,9 @@ static void fp_send_handle(
 
   if (pkt.type == FP_SYNACK) {
     conn->connected = true;
-    struct Fp_Packet pkt_probe = {
-      .version = FP_VERSION,
-      .type = FP_PROBE,
-      .conn_id = conn->conn_id,
-      .packet_no = FP_MAX_PAYLOAD,
-    };
-    if (!fp_send_packet(conn, &pkt_probe, conn->peer)) return;
     sender->round_trip.average   = fp_now_ms() - sender->connect.started_at;
     sender->round_trip.variation = sender->round_trip.average / 2;
+    if (!fp_send_try_handle(sender)) return;
     sender->round_trip.shortest_us = sender->round_trip.average > 0 ? sender->round_trip.average * 1000 : 1000;
     sender->round_trip.shortest_at_us = fp_now_us();
     sender->delivered_at_us      = fp_now_us();
@@ -434,6 +450,9 @@ static bool fp_send_due(
       }
       sender->resend_at = now + fp_send_rto(sender);
     }
+    if (now >= sender->probe_resend_at) {
+      fp_send_try_handle(sender);
+    }
     while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
@@ -450,6 +469,10 @@ static int fp_send_timeout(
   if (!sender->conn.connected) {
     int64_t give_up_at = sender->connect.started_at + FP_CONNECT_TIMEOUT_MS;
     wake = sender->connect.retry_at < give_up_at ? sender->connect.retry_at : give_up_at;
+  }
+
+  if (sender->conn.connected && sender->probe_resend_at < wake) {
+    wake = sender->probe_resend_at;
   }
 
   if (sender->conn.connected && sender->rate != 0 && !sender->fin.sent && sender->next_packet_no < sender->limit
