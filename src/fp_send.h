@@ -25,6 +25,7 @@ struct Fp_Sender {
   struct Fp_Incoming incoming;
   uint32_t missing_packet_no;
   uint32_t next_packet_no;
+  size_t next_offset;
   uint32_t limit;
   uint32_t rate;
   bool measure_rate;
@@ -159,16 +160,18 @@ static bool fp_send_data(
   )
 {
   struct Fp_Connection *conn = &sender->conn;
+  size_t offset = sender->sent[packet_no].offset;
+  size_t len    = sender->sent[packet_no].len;
+  if (packet_no == sender->next_packet_no) {
+    offset = sender->next_offset;
+    len = data->len - offset;
+    if (len > sender->probe_confirmed) len = sender->probe_confirmed;
+  }
   uint8_t flags = 0;
-  uint8_t *payload = (data->buffer + packet_no * 1200);
-  if (packet_no * 1200 >= data->len) {
+  uint8_t *payload = (data->buffer + offset);
+  if (offset >= data->len) {
     flags = FP_FIN;
     payload = 0;
-  }
-
-  size_t len = flags ? 0 : data->len - packet_no * 1200;
-  if (len > 1200) {
-    len = 1200;
   }
 
   if (packet_no + 1 == sender->limit && !(flags & FP_FIN)) {
@@ -188,7 +191,7 @@ static bool fp_send_data(
   if (!fp_send_packet(conn, &pkt, conn->peer)) return false;
 
   struct Fp_Sent *sent = &sender->sent[packet_no];
-  sent->offset  = packet_no * 1200;
+  sent->offset  = offset;
   sent->len     = len;
   sent->send_no = pkt.send_no;
   sent->sent_at = fp_now_ms();
@@ -211,8 +214,9 @@ static bool fp_send_data(
 
   conn->next_send_no = conn->next_send_no+1;
   if (packet_no == sender->next_packet_no) {
-    sender->next_packet_no = sender->next_packet_no+1;
-    sender->in_flight      = sender->in_flight+1;
+    sender->next_offset     += len;
+    sender->next_packet_no   = sender->next_packet_no+1;
+    sender->in_flight        = sender->in_flight+1;
   }
   if (flags & FP_FIN) sender->fin.sent = true;
   return true;
