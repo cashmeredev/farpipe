@@ -42,6 +42,7 @@ struct Fp_Sender {
   } probe;
   int64_t resend_at;
   int64_t probe_resend_at;
+  bool probe_acked;
   int64_t send_at_us;
   uint32_t timeouts;
   struct {
@@ -373,11 +374,15 @@ static void fp_send_handle(
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
     }
   }
+
   if (pkt.type == FP_DATA) {
     fp_recv_data(conn, &sender->incoming, pkt);
   }
   if (pkt.type == FP_PROBE) {
     if (!fp_send_probe(conn, pkt.payload_len)) return;
+  }
+  if (pkt.type == FP_PROBE_ACK) {
+    if (pkt.packet_no == FP_MAX_PAYLOAD) sender->probe_acked = true;
   }
   if (pkt.type == FP_ACK) {
     if (pkt.ack.missing_packet_no > sender->next_packet_no) return;
@@ -450,7 +455,7 @@ static bool fp_send_due(
       }
       sender->resend_at = now + fp_send_rto(sender);
     }
-    if (now >= sender->probe_resend_at) {
+    if (!sender->probe_acked && now >= sender->probe_resend_at) {
       fp_send_try_handle(sender);
     }
     while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
@@ -471,7 +476,7 @@ static int fp_send_timeout(
     wake = sender->connect.retry_at < give_up_at ? sender->connect.retry_at : give_up_at;
   }
 
-  if (sender->conn.connected && sender->probe_resend_at < wake) {
+  if (sender->conn.connected && !sender->probe_acked && sender->probe_resend_at < wake) {
     wake = sender->probe_resend_at;
   }
 
