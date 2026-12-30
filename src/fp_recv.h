@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "fp_conn.h"
+#include "farpipe.h"
 
 struct Fp_Receiver
 {
@@ -50,18 +51,6 @@ static bool fp_send_fin(struct Fp_Connection *conn) {
   };
   if (!fp_send_packet(conn, &out, conn->peer)) return false;
   conn->next_send_no = conn->next_send_no+1;
-  return true;
-}
-
-static bool fp_send_probe(struct Fp_Connection *conn, size_t size) {
-  struct Fp_Packet out = {
-    .version = FP_VERSION,
-    .type    = FP_PROBE_ACK,
-    .conn_id = conn->conn_id,
-    .send_no   = conn->next_send_no,
-    .packet_no = (uint32_t)size,
-  };
-  if (!fp_send_packet(conn, &out, conn->peer)) return false;
   return true;
 }
 

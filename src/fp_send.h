@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "fp_conn.h"
+#include "farpipe.h"
 
 #define FP_INITIAL_LIMIT 1024
 #define FP_SYN_RETRY_FIRST_MS 250
@@ -351,6 +352,9 @@ static void fp_send_handle(
   }
   if (pkt.type == FP_DATA) {
     fp_recv_data(conn, &sender->incoming, pkt);
+  }
+  if (pkt.type == FP_PROBE) {
+    if (!fp_send_probe(conn, pkt.payload_len)) return;
   }
   if (pkt.type == FP_ACK) {
     if (pkt.ack.missing_packet_no > sender->next_packet_no) return;

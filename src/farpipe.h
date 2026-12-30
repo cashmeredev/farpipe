@@ -85,6 +85,19 @@ static bool fp_send_ack(
   return true;
 }
 
+bool fp_send_probe(struct Fp_Connection *conn, size_t size) {
+  struct Fp_Packet out = {
+    .version = FP_VERSION,
+    .type    = FP_PROBE_ACK,
+    .conn_id = conn->conn_id,
+    .send_no   = conn->next_send_no,
+    .packet_no = (uint32_t)size,
+  };
+  if (!fp_send_packet(conn, &out, conn->peer)) return false;
+  return true;
+}
+
+
 static bool fp_recv_data(
   struct Fp_Connection *conn,
   struct Fp_Incoming *incoming,
