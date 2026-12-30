@@ -335,6 +335,13 @@ static int64_t fp_send_rto(struct Fp_Sender *sender) {
   return rto;
 }
 
+static bool fp_send_search_is_over(
+  struct Fp_Sender *sender
+  )
+{
+  return sender->probe_failed - 1 - sender->probe_confirmed < 8;
+}
+
 static bool fp_send_try_handle(
   struct Fp_Sender *sender
   )
@@ -390,7 +397,7 @@ static void fp_send_handle(
     if (pkt.packet_no == sender->probe_size) {
       sender->probe_acked = true;
       sender->probe_confirmed = sender->probe_size;
-      if (sender->probe_failed != 0) {
+      if (sender->probe_failed != 0 && !fp_send_search_is_over(sender)) {
         sender->probe_size = (sender->probe_confirmed + sender->probe_failed) / 2;
         sender->probe_tries = 0;
         sender->probe_acked = false;
@@ -474,8 +481,9 @@ static bool fp_send_due(
         sender->probe_failed = sender->probe_size;
         sender->probe_size   = (sender->probe_confirmed + sender->probe_failed) / 2;
         sender->probe_tries  = 0;
+        if (fp_send_search_is_over(sender)) sender->probe_acked = true;
       }
-      fp_send_try_handle(sender);
+      if (!sender->probe_acked) fp_send_try_handle(sender);
     }
     while (sender->next_packet_no < sender->limit && !sender->fin.sent && fp_send_is_allowed(sender)) {
       if (!fp_send_data(sender, data, sender->next_packet_no)) break;
